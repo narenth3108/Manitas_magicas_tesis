@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo de la app: puntos de "landmarks" de mano conectados por líneas,
+     igual al ícono firma del prototipo (evoca lo que detecta MediaPipe).
+     Versión con más contraste: líneas y puntos más grandes/marcados. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="46dp"
+    android:height="46dp"
+    android:viewportWidth="46"
+    android:viewportHeight="46">
+
+    <!-- Líneas desde la muñeca hacia cada "dedo" -->
+    <path
+        android:pathData="M23,37 L10,9 M23,37 L19,9 M23,37 L23,5 M23,37 L29,8 M23,37 L34,15"
+        android:strokeColor="@color/violet"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeAlpha="0.85"
+        android:fillColor="#00000000" />
+
+    <!-- Puntos (landmarks) -->
+    <path android:pathData="M23,37 m-4.4,0 a4.4,4.4 0 1,0 8.8,0 a4.4,4.4 0 1,0 -8.8,0" android:fillColor="@color/violet" />
+    <path android:pathData="M17,27 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" android:fillColor="@color/violet" />
+    <path android:pathData="M13,17 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" android:fillColor="@color/violet" />
+    <path android:pathData="M10,9 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" android:fillColor="@color/violet" />
+    <path android:pathData="M20,21 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" android:fillColor="@color/violet" />
+    <path android:pathData="M19,9 m-4.4,0 a4.4,4.4 0 1,0 8.8,0 a4.4,4.4 0 1,0 -8.8,0" android:fillColor="@color/violet" />
+    <path android:pathData="M23,18 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" android:fillColor="@color/violet" />
+    <path android:pathData="M23,5 m-4.4,0 a4.4,4.4 0 1,0 8.8,0 a4.4,4.4 0 1,0 -8.8,0" android:fillColor="@color/violet" />
+    <path android:pathData="M27,19 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" android:fillColor="@color/violet" />
+    <path android:pathData="M29,8 m-4.4,0 a4.4,4.4 0 1,0 8.8,0 a4.4,4.4 0 1,0 -8.8,0" android:fillColor="@color/violet" />
+    <path android:pathData="M31,23 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" android:fillColor="@color/violet" />
+    <path android:pathData="M34,15 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0" android:fillColor="@color/violet" />
+</vector>

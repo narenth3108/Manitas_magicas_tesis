@@ -34,7 +34,7 @@
 | Gradle | 8.13 (definido en `gradle/wrapper/gradle-wrapper.properties`) |
 | Android SDK | compileSdk 34 · targetSdk 34 · minSdk 24 (Android 7.0) |
 | Kotlin | 1.9.24 (JVM 1.8) |
-| Python (solo para entrenar el modelo) | 3.10 o superior, con `tensorflow>=2.16` y `numpy>=1.26` |
+| Python (solo para entrenar los modelos) | 3.10 o superior, con `tensorflow>=2.16`, `mediapipe>=0.10.29`, `opencv-python` y `numpy>=1.26` |
 
 **Dependencias principales** (`app/build.gradle.kts`): AndroidX Navigation 2.7.7, Room 2.6.1, Lifecycle 2.8.4, Material Components 1.12.0, CameraX 1.3.4, MediaPipe Tasks Vision 0.10.29, TensorFlow Lite 2.16.1 y JUnit 4.13.2.
 
@@ -125,9 +125,9 @@ La base de datos está en la **versión 4**. La migración `MIGRACION_3_4` (en `
 ## 7. Agregar o cambiar una seña
 
 1. **Graba** la seña con la cámara fija, de frente y de la cintura hacia arriba, con buena luz, fondo liso y el señante centrado.
-2. **Convierte el video a MP4** cuadrado de 480 × 480, 30 cuadros por segundo, H.264 y sin audio:
+2. **Convierte el video a MP4** del mismo tamaño que los demás (540 × 486), 30 cuadros por segundo, H.264 y sin audio. Si el original tiene otra proporción, recórtalo primero con `crop` para que el señante quede centrado:
    ```bash
-   ffmpeg -i original.MOV -vf "crop=1080:1080:420:0,fps=30,scale=480:480:in_range=full:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709,format=yuv420p" -c:v libx264 -profile:v baseline -level 3.1 -preset slow -crf 26 -an -movflags +faststart sena_hola.mp4
+   ffmpeg -i original.MOV -vf "scale=540:486,fps=30,format=yuv420p" -c:v libx264 -profile:v baseline -level 3.1 -preset slow -crf 26 -an -movflags +faststart sena_hola.mp4
    ```
 3. **Nómbralo en minúsculas, sin tildes ni espacios** (Android lo exige), por ejemplo `sena_buenos_dias.mp4`, y cópialo en `app/src/main/res/raw/`.
 4. **Agrega la palabra a un tema** en `ui/diccionario/DiccionarioData.kt` (y su ícono, si es nueva).
@@ -154,11 +154,23 @@ La base de datos está en la **versión 4**. La migración `MIGRACION_3_4` (en `
 
 **Cadena de procesamiento:** CameraX → MediaPipe Hand Landmarker (21 puntos, una mano, confianza 0,5, modo de transmisión en vivo) → `CaracteristicasMano` (63 números: se resta la muñeca y se divide por la distancia muñeca–base del dedo medio) → `ClasificadorSenas` (perceptrón multicapa 63 → 128 → 64 → N en TensorFlow Lite) → `SuavizadoPredicciones` (suavizado exponencial α = 0,45, umbral 0,75 y 1 s de espera) → texto.
 
-**Modelo incluido:** es una **prueba técnica** que cuenta los dedos levantados (0 a 5). Se entrenó con 36 000 manos sintéticas y obtuvo 99,7 % de precisión en 6 000 de validación. Ese número solo confirma que la cadena funciona; no mide el desempeño con señas reales.
+**Dos modos, dos modelos.** Arriba de la cámara, el niño elige **🔤 Letras** o **🔢 Números**. Cada modo carga su propio modelo desde `assets/gesto/letras/` o `assets/gesto/numeros/` (`ClasificadorSenas.cargar(context, carpeta)`); al cambiar de modo se cierra el modelo anterior y se reinicia el suavizado. Se separaron porque algunas letras y números tienen casi la misma forma de mano (2 y V, 0 y O, 3 y W): en un solo modelo de 33 clases la prueba de estrés bajaba a 95,2 % por esas confusiones; separados, sube a 98,9 % (números) y 99,8 % (letras).
+
+| Modelo | Señas | Muestras (entren. / valid.) | Precisión en validación | Prueba de estrés |
+|---|---|:-:|:-:|:-:|
+| Letras | 22: A B C D E F G H I K L M N O P Q R T U V W Y | 804 / 270 | 100 % | 99,8 % |
+| Números | 11: del 0 al 10 | 397 / 131 | 100 % | 98,9 % |
+
+<p align="center"><img src="img/diagramas/matriz_confusion_senas.png" width="680" alt="Matrices de confusión de la prueba de estrés"/></p>
+<p align="center"><sub>Matrices de confusión de la prueba de estrés (porcentaje por fila). Los pocos errores son pares parecidos: 4→9 y 3→8 en números, I→Y y D→O en letras.</sub></p>
+
+**De dónde salieron los datos:** de los videos de las señas de la app. `extraer_de_videos.py` le pasa MediaPipe a cada cuadro y se queda con los cuadros en que la muñeca está quieta (la seña sostenida). Las letras **J, Ñ, S, X y Z** llevan movimiento y no se incluyeron. Como todos los videos son de **una persona** y hay **una toma por seña**, la validación se hace con el final de cada toma y la precisión es **optimista**; la *prueba de estrés* repite la validación con espejo, giros de hasta ±25° y el doble de ruido. Por eso `modelo_info.json` dice `sin_validar` y la pantalla muestra la etiqueta «🧪 Sin validar». La prueba que falta es con otras personas (niños y adultos) frente al celular.
+
+**Historia:** antes de tener datos reales, la cadena se comprobó con un **modelo de prueba técnica** entrenado con manos sintéticas que contaba dedos (0 a 5; 99,7 % con 6 000 manos sintéticas de validación). Ya no va dentro de la app.
 
 **Modo de recolección de muestras (para entrenar con señas reales):**
 1. En la pantalla de la cámara, **mantén presionado el título «Seña a texto 📷»** hasta que aparezca el panel 🔬.
-2. Escribe el nombre de la seña (por ejemplo `hola`, `A` o `5`), toca **Grabar** y haz la seña moviendo un poco la mano y el ángulo. Se guardan 100 muestras, una cada 100 ms.
+2. Escribe el nombre de la seña **igual que en `etiquetas.txt`** (por ejemplo `A` o `5`), toca **Grabar** y haz la seña moviendo un poco la mano y el ángulo. Se guardan 100 muestras, una cada 100 ms.
 3. Graba al menos 3 tomas por seña, idealmente con varias personas.
 4. **Enviar CSV** comparte el archivo. Solo contiene números de los puntos de la mano, nunca fotos ni video.
 
@@ -167,11 +179,14 @@ La base de datos está en la **versión 4**. La migración `MIGRACION_3_4` (en `
 ```bash
 cd entrenamiento_gesto
 pip install -r requirements.txt
-python entrenar_clasificador.py --muestras muestras/                      # entrenar con señas reales
-python entrenar_clasificador.py --muestras muestras/ --validado-por "Nombre de la experta"
+python entrenar_desde_videos.py        # muestras desde los videos + los dos modelos (así se hicieron)
+
+# Con muestras nuevas grabadas en la app (juntas con las de los videos):
+python entrenar_clasificador.py --muestras muestras/letras.csv mis_letras.csv --salida ../app/src/main/assets/gesto/letras
+python entrenar_clasificador.py --muestras muestras/numeros.csv mis_numeros.csv --salida ../app/src/main/assets/gesto/numeros --validado-por "Nombre de la experta"
 ```
 
-El script deja `sena_clasificador.tflite`, `etiquetas.txt` y `modelo_info.json` en `app/src/main/assets/gesto/`. Solo hay que volver a compilar la app; no se toca código.
+Cada modelo queda como `sena_clasificador.tflite`, `etiquetas.txt` y `modelo_info.json` en su carpeta de `app/src/main/assets/gesto/`. Solo hay que volver a compilar la app; no se toca código.
 
 > El clasificador mira **una sola imagen**: sirve para letras, números y señas sin movimiento. Las señas con movimiento necesitan un modelo de secuencias (por ejemplo, LSTM), que se plantea como trabajo futuro.
 

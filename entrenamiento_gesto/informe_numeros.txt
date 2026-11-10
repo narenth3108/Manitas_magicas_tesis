@@ -1,0 +1,24 @@
+Modelo: numeros
+Estado: sin_validar
+Origen de los datos: videos de las señas de la app (una persona, una toma por seña)
+Fecha: 2026-11-10
+Señas (11): 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
+Entrenamiento: 397 muestras (x10 con aumento) | Validación: 131
+Precisión en validación: 100.0%
+Prueba de estrés (espejo, giros de ±25°, doble ruido): 98.9%
+
+Matriz de confusión de la validación (filas = real, columnas = predicho)
+             0   1   2   3   4   5   6   7   8   9  10
+        0    8   0   0   0   0   0   0   0   0   0   0
+        1    0  10   0   0   0   0   0   0   0   0   0
+        2    0   0  12   0   0   0   0   0   0   0   0
+        3    0   0   0  14   0   0   0   0   0   0   0
+        4    0   0   0   0  13   0   0   0   0   0   0
+        5    0   0   0   0   0  10   0   0   0   0   0
+        6    0   0   0   0   0   0   9   0   0   0   0
+        7    0   0   0   0   0   0   0   9   0   0   0
+        8    0   0   0   0   0   0   0   0  12   0   0
+        9    0   0   0   0   0   0   0   0   0  16   0
+       10    0   0   0   0   0   0   0   0   0   0  18
+
+Aviso: una sola toma de: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10

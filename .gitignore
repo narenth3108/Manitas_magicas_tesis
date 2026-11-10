@@ -29,3 +29,6 @@ __pycache__/
 # Windows / OneDrive
 Thumbs.db
 desktop.ini
+
+# Salida del modelo de prueba técnica (manos sintéticas)
+entrenamiento_gesto/prueba_tecnica/

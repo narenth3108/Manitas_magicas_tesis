@@ -154,11 +154,17 @@ Para salir de un juego toca la **✕** de arriba a la izquierda.
 <img src="img/capturas/14_sena_a_texto.png" width="200" align="right" alt="Seña a texto"/>
 
 1. Toca **Cámara** en la barra inferior. La primera vez, acepta el permiso de la **cámara**.
-2. Pon la mano frente a la cámara, con buena luz y la palma hacia el celular. Sobre la mano aparece un «esqueleto» con 21 puntos: eso significa que la app la está viendo.
-3. **Mantén la seña quieta cerca de un segundo**. La barra verde se llena y la seña se escribe en la frase de abajo.
-4. **⌫** borra la última seña, **🗑** borra toda la frase y **🔄** cambia entre la cámara frontal y la trasera.
+2. Arriba de la cámara elige qué vas a mostrar: **🔤 Letras** o **🔢 Números**.
+3. Pon la mano frente a la cámara, con buena luz y la palma hacia el celular. Sobre la mano aparece un «esqueleto» con 21 puntos: eso significa que la app la está viendo.
+4. **Mantén la seña quieta cerca de un segundo**. La barra verde se llena y la seña se escribe en la frase de abajo. Las letras seguidas se juntan: H-O-L-A se escribe «HOLA».
+5. **⌫** borra la última seña, **🗑** borra toda la frase y **🔄** cambia entre la cámara frontal y la trasera.
 
-> ⚠️ **Importante:** la versión actual trae un **modelo de prueba** (etiqueta «🧪 Modelo de prueba») que solo **cuenta los dedos levantados, de 0 a 5**. Todavía no reconoce señas de la LSC. El modelo con señas reales se entrenará con las muestras grabadas con la experta.
+| Modo | Qué reconoce |
+|---|---|
+| 🔤 Letras | 22 letras del alfabeto manual: A B C D E F G H I K L M N O P Q R T U V W Y |
+| 🔢 Números | Del 0 al 10 |
+
+> ⚠️ **Importante:** las letras **J, Ñ, S, X y Z** se hacen con movimiento y todavía no se reconocen. Los modelos se entrenaron con los videos de las señas de la app (una sola persona), por eso aparece la etiqueta **«🧪 Sin validar»**: con otras manos pueden equivocarse más. Haz la seña igual que en el video del Diccionario.
 
 <br clear="right"/>
 
@@ -172,7 +178,7 @@ Para salir de un juego toca la **✕** de arriba a la izquierda.
 | **«No te entendí»** o no encuentra la palabra | Habla más despacio y cerca del micrófono. Revisa que la palabra esté en el [vocabulario](VOCABULARIO.md). |
 | **«Este celular no tiene reconocimiento de voz»** | Instala o actualiza la aplicación **Google** y sus servicios de voz. |
 | **No aparece el esqueleto sobre la mano** | Revisa el permiso de la cámara, mejora la luz y muestra la mano completa, sin cortarla. |
-| **El número de dedos no es el correcto** | Muestra la palma de frente y separa bien los dedos. Es un modelo de prueba. |
+| **La cámara confunde una seña** | Revisa que esté elegido el modo correcto (🔤 Letras o 🔢 Números), mira otra vez el video de la seña en el Diccionario y hazla de frente, con la mano completa y quieta. |
 | **Un juego aparece con candado 🔒** | Gana al menos una estrella en el nivel anterior (ver [sección 6](#6-práctica-y-memoria-los-juegos)). |
 | **Quiero empezar de cero** | En el celular: Configuración → Aplicaciones → Manitas Mágicas → Almacenamiento → **Borrar datos**. Se pierden el perfil y el progreso. |
 

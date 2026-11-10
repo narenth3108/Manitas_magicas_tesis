@@ -45,7 +45,7 @@ Manitas Mágicas busca reducir las barreras de comunicación entre los niños co
 | 📖 **Diccionario** | 171 señas en video organizadas en 20 temas: temas → palabras → video de la seña en bucle. Funciona sin internet. |
 | 🧩 **Práctica y memoria** | 5 juegos con 3 niveles de dificultad cada uno (15 niveles), estrellas y desbloqueo progresivo. |
 | 🎤 **Voz → seña** | El adulto dice una palabra o una frase corta y la app muestra el video de cada seña, en el orden en que se dijeron. |
-| ✋ **Seña → texto** | La cámara detecta la mano con MediaPipe (21 puntos) y un clasificador de TensorFlow Lite la convierte en texto. |
+| ✋ **Seña → texto** | La cámara detecta la mano con MediaPipe (21 puntos) y un clasificador de TensorFlow Lite la convierte en texto. Tiene dos modos: **letras** (22 letras del alfabeto manual) y **números** (0 a 10). |
 
 ## 🖼️ Capturas
 
@@ -84,10 +84,10 @@ Cada juego tiene los niveles **Fácil, Medio y Difícil**. Terminar un nivel da 
 | Room (SQLite) | 2.6.1 | Perfil, palabras aprendidas, progreso en los juegos y estado de los videos |
 | CameraX | 1.3.4 | Cámara del módulo seña → texto |
 | MediaPipe Tasks Vision | 0.10.29 | Detección de los 21 puntos de la mano |
-| TensorFlow Lite | 2.16.1 | Clasificador de señas (perceptrón multicapa) en el celular |
+| TensorFlow Lite | 2.16.1 | Clasificadores de letras y números (perceptrón multicapa) en el celular |
 | SpeechRecognizer de Android | — | Reconocimiento de voz en español de Colombia |
 | JUnit | 4.13.2 | 66 pruebas unitarias |
-| Python + TensorFlow | 3.10+ · ≥ 2.16 | Entrenamiento del clasificador ([`entrenamiento_gesto`](entrenamiento_gesto)) |
+| Python + TensorFlow + MediaPipe | 3.10+ · ≥ 2.16 · ≥ 0.10.29 | Muestras desde los videos y entrenamiento ([`entrenamiento_gesto`](entrenamiento_gesto)) |
 
 ## 🏗️ Arquitectura
 
@@ -116,9 +116,9 @@ Manitas_magicas_tesis/
 │       │   │       ├── sesion/          SesionViewModel
 │       │   │       └── db/              Base de datos Room (versión 4)
 │       │   ├── res/raw/                 171 videos de las señas (sena_*.mp4)
-│       │   └── assets/gesto/            Clasificador .tflite, etiquetas y estado del modelo
+│       │   └── assets/gesto/            Modelo de MediaPipe y los clasificadores de letras/ y numeros/
 │       └── test/                        66 pruebas unitarias (JUnit)
-├── entrenamiento_gesto/                 Scripts de Python para entrenar el clasificador
+├── entrenamiento_gesto/                 Scripts de Python: muestras desde los videos y entrenamiento
 ├── docs/                                Manuales, vocabulario, capturas y diagramas
 ├── build.gradle.kts · settings.gradle.kts · gradle.properties
 └── README.md
@@ -142,7 +142,8 @@ Para generar el instalador: **Build → Build App Bundle(s) / APK(s) → Build A
 - ✅ Registro, inicio, diccionario con 171 señas, 5 juegos con 3 niveles y voz → seña: implementados y probados en un celular real.
 - ✅ Videos de las señas validados el 22 de julio de 2026 por la docente Ixchel Natali Ulcue Cardona, especialista en educación.
 - ✅ Cadena completa de seña → texto (cámara, MediaPipe, clasificador y estabilización) probada en un celular real.
-- 🧪 El clasificador incluido es una **prueba técnica** que cuenta los dedos levantados (0 a 5). La app lo indica con la etiqueta «Modelo de prueba». El modelo con señas reales de la LSC se entrena con las muestras grabadas en el modo de recolección (ver [`entrenamiento_gesto`](entrenamiento_gesto/README.md)).
+- ✅ Seña → texto reconoce **22 letras** del alfabeto manual y los **números del 0 al 10** con dos clasificadores entrenados a partir de los videos de las señas de la app (ver [`entrenamiento_gesto`](entrenamiento_gesto/README.md)).
+- 🧪 Esos clasificadores salieron de una sola persona y una toma por seña: la app los marca «Sin validar» hasta probarlos con otras personas. Las letras con movimiento (J, Ñ, S, X, Z) y las palabras quedan como trabajo futuro.
 - 📝 La aplicación se valida mediante juicio de expertos en LSC, educación inclusiva e ingeniería de software (23 ítems Likert en seis dimensiones, coeficiente V de Aiken).
 
 ## 🙌 Créditos

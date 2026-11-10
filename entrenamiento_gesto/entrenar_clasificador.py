@@ -2,20 +2,29 @@
 """
 Entrena el clasificador de Seña a texto y lo exporta a TensorFlow Lite para la app.
 
-Dos modos:
+La app tiene DOS modelos, uno por modo de la pantalla Seña a texto:
+    app/src/main/assets/gesto/letras/    letras del alfabeto manual
+    app/src/main/assets/gesto/numeros/   números del 0 al 10
 
-  1) Modelo de PRUEBA TÉCNICA (cuenta dedos 0-5, con manos sintéticas; NO es LSC):
-         python entrenar_clasificador.py --sintetico
+Formas de usarlo:
 
-  2) Modelo con señas REALES (muestras grabadas con la experta en el modo recolección de la app):
-         python entrenar_clasificador.py --muestras muestras/muestras_lsc.csv
-     Se pueden dar varios archivos CSV, o una carpeta: --muestras carpeta/
+  1) Con señas REALES (CSV con el formato del modo recolección de la app, o los que saca
+     extraer_de_videos.py de los videos de la app):
+         python entrenar_clasificador.py --muestras muestras/letras.csv
+         python entrenar_clasificador.py --muestras muestras/numeros.csv
+     Si el CSV se llama letras.csv o numeros.csv, el modelo queda directo en la carpeta de la app que
+     corresponde. Con otro nombre, o con varios CSV o una carpeta, indica --salida.
+     (Para hacer todo de una vez desde los videos: python entrenar_desde_videos.py)
 
-Salida (por defecto directo en la app: ../app/src/main/assets/gesto/):
+  2) Modelo de PRUEBA TÉCNICA (cuenta dedos 0-5, con manos sintéticas; NO es LSC). Fue el primer paso
+     para comprobar la cadena completa; ya no va dentro de la app:
+         python entrenar_clasificador.py --sintetico          (queda en prueba_tecnica/)
+
+Salida (en la carpeta del modelo):
     sena_clasificador.tflite   el modelo
     etiquetas.txt              una seña por línea (mismo orden que las salidas del modelo)
     modelo_info.json           estado del modelo (prueba_tecnica / sin_validar / validado)
-    (junto al script) informe_entrenamiento.txt  precisión y matriz de confusión
+    (junto al script) informe_<modelo>.txt   precisión y matriz de confusión
 
 Después de entrenar, vuelve a compilar la app. No hay que tocar nada de código.
 """
@@ -32,10 +41,28 @@ import numpy as np
 from caracteristicas import TAMANO
 from mano_sintetica import ETIQUETAS_DEDOS, generar_conjunto
 
-CARPETA_APP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "src", "main", "assets", "gesto")
+AQUI = os.path.dirname(os.path.abspath(__file__))
+CARPETA_APP = os.path.join(AQUI, "..", "app", "src", "main", "assets", "gesto")
+MODELOS_APP = ("letras", "numeros")
+
+
+def carpeta_por_defecto(args):
+    """--sintetico -> prueba_tecnica/ ; muestras/letras.csv -> assets/gesto/letras ; si no, hay que dar --salida."""
+    if args.sintetico:
+        return os.path.join(AQUI, "prueba_tecnica")
+    if len(args.muestras) == 1 and args.muestras[0].lower().endswith(".csv"):
+        nombre = os.path.splitext(os.path.basename(args.muestras[0]))[0].lower()
+        if nombre in MODELOS_APP:
+            return os.path.join(CARPETA_APP, nombre)
+    sys.exit("Indica la carpeta del modelo con --salida (por ejemplo ../app/src/main/assets/gesto/letras).")
 
 
 # ───────────────────────── Datos reales (CSV de la app) ─────────────────────────
+
+def orden_natural(etiqueta):
+    """Números de menor a mayor (0, 1, 2, … 10) y después el resto en orden alfabético."""
+    return (0, int(etiqueta), "") if etiqueta.isdigit() else (1, 0, etiqueta)
+
 
 def leer_csv(rutas):
     """Lee los CSV del modo recolección. Devuelve X (n,63), etiquetas (lista de str), en el orden del archivo."""
@@ -158,11 +185,32 @@ def probar_tflite(contenido, X):
     return salida
 
 
+def prueba_de_estres(contenido, X, y, semilla=99):
+    """
+    Precisión con la validación "maltratada": espejo, giros de hasta ±25° (más que en el entrenamiento)
+    y el doble de ruido. Es una pista de qué tan robusto es el modelo; NO reemplaza probarlo con otras personas.
+    """
+    rng = np.random.default_rng(semilla)
+    X2 = augmentar(X, rng, 5, rotacion_grados=25)
+    X2 = X2 + rng.normal(0, 0.02, size=X2.shape).astype(np.float32)
+    y2 = np.concatenate([y] * 5)
+    p = probar_tflite(contenido, X2)
+    return float((p.argmax(axis=1) == y2).mean())
+
+
 def matriz_confusion(y_real, y_pred, n):
     m = np.zeros((n, n), dtype=int)
     for a, b in zip(y_real, y_pred):
         m[a, b] += 1
     return m
+
+
+def tabla_confusion(nombres, confusion):
+    ancho = min(8, max(4, max(len(n) for n in nombres) + 1))
+    filas = [" " * 10 + "".join(f"{n[:ancho - 1]:>{ancho}}" for n in nombres)]
+    for i, n in enumerate(nombres):
+        filas.append(f"{n[:9]:>9} " + "".join(f"{v:>{ancho}}" for v in confusion[i]))
+    return "\n".join(filas) + "\n"
 
 
 # ───────────────────────── Programa principal ─────────────────────────
@@ -172,11 +220,16 @@ def main():
     modo = ap.add_mutually_exclusive_group(required=True)
     modo.add_argument("--sintetico", action="store_true", help="modelo de prueba técnica (cuenta dedos 0-5)")
     modo.add_argument("--muestras", nargs="+", metavar="CSV_O_CARPETA", help="muestras reales de la app")
-    ap.add_argument("--salida", default=CARPETA_APP, help="carpeta de salida (por defecto: assets/gesto de la app)")
+    ap.add_argument("--salida", help="carpeta del modelo (por defecto: según el nombre del CSV, ver arriba)")
+    ap.add_argument("--descripcion", default="", help="texto corto que la app muestra debajo del resultado")
+    ap.add_argument("--fuente", default="", help="de dónde salieron las muestras (queda en modelo_info.json)")
     ap.add_argument("--epocas", type=int, default=60)
     ap.add_argument("--semilla", type=int, default=7)
     ap.add_argument("--validado-por", default="", help="nombre de la persona experta que validó el modelo (marca estado=validado)")
     args = ap.parse_args()
+    if not args.salida:
+        args.salida = carpeta_por_defecto(args)
+    nombre_modelo = os.path.basename(os.path.normpath(args.salida))
 
     import tensorflow as tf
     tf.random.set_seed(args.semilla)
@@ -197,7 +250,7 @@ def main():
         X, etiquetas = leer_csv(args.muestras)
         if len(X) == 0:
             sys.exit("Los CSV no tienen muestras válidas.")
-        nombres = sorted(set(etiquetas))
+        nombres = sorted(set(etiquetas), key=orden_natural)
         if len(nombres) < 2:
             sys.exit("Se necesitan muestras de al menos 2 señas distintas. Hay: " + ", ".join(nombres))
         indice = {n: i for i, n in enumerate(nombres)}
@@ -214,8 +267,8 @@ def main():
         y_tr_aug = np.concatenate([y_tr] + [y_tr] * 9)
         lineas_etiquetas = [f"{n}|{n}|{n}" for n in nombres]
         origen = "real"
-        for n in avisos:
-            print(f"  ⚠ De '{n}' hay una sola toma: la validación se hizo con el final de esa misma toma, "
+        if avisos:
+            print(f"  ⚠ Una sola toma de: {', '.join(avisos)}. La validación se hizo con el final de esa misma toma, "
                   "así que la precisión real será menor. Graba más tomas (idealmente con otra persona).")
 
     # ---- entrenamiento
@@ -233,7 +286,9 @@ def main():
     pred = p_tflite.argmax(axis=1)
     precision = float((pred == y_va).mean())
     confusion = matriz_confusion(y_va, pred, len(nombres))
+    estres = prueba_de_estres(contenido, X_va, y_va)
     print(f"\nPrecisión en validación (con el .tflite): {precision * 100:.1f}%   |   diferencia Keras↔TFLite: {diferencia:.2e}")
+    print(f"Prueba de estrés (espejo, giros de ±25°, doble ruido): {estres * 100:.1f}%")
 
     # ---- guardar
     with open(os.path.join(args.salida, "sena_clasificador.tflite"), "wb") as f:
@@ -251,16 +306,20 @@ def main():
     else:
         estado = "sin_validar"
         descripcion = "Entrenado con señas grabadas; pendiente de validación por la persona experta en LSC."
+    if args.descripcion:
+        descripcion = args.descripcion
     info = {
         "version": 1,
         "estado": estado,
         "descripcion": descripcion,
         "datos": origen,
+        "fuente": args.fuente or ("manos sintéticas" if args.sintetico else "muestras: " + ", ".join(os.path.basename(m) for m in args.muestras)),
         "senas": [l.split("|")[0] for l in lineas_etiquetas],
         "caracteristicas": TAMANO,
         "muestras_entrenamiento": int(len(X_tr)),
         "muestras_validacion": int(len(X_va)),
         "precision_validacion": round(precision, 4),
+        "precision_estres": round(estres, 4),
         "fecha_entrenamiento": datetime.date.today().isoformat(),
     }
     if args.validado_por:
@@ -269,24 +328,23 @@ def main():
         json.dump(info, f, ensure_ascii=False, indent=2)
 
     # el informe NO va a assets (no tiene por qué viajar dentro de la app): queda junto al script
-    carpeta_informe = os.path.dirname(os.path.abspath(__file__))
-    with open(os.path.join(carpeta_informe, "informe_entrenamiento.txt"), "w", encoding="utf-8") as f:
-        f.write(f"Estado: {estado}\nOrigen de los datos: {origen}\n")
-        f.write(f"Entrenamiento: {len(X_tr)} muestras (x aumento) | Validación: {len(X_va)}\n")
-        f.write(f"Precisión en validación: {precision * 100:.1f}%\n\nMatriz de confusión (filas = real, columnas = predicho)\n")
-        f.write("            " + " ".join(f"{n[:8]:>8}" for n in nombres) + "\n")
-        for i, n in enumerate(nombres):
-            f.write(f"{n[:10]:>10}  " + " ".join(f"{v:>8}" for v in confusion[i]) + "\n")
+    ruta_informe = os.path.join(AQUI, f"informe_{nombre_modelo}.txt")
+    with open(ruta_informe, "w", encoding="utf-8") as f:
+        f.write(f"Modelo: {nombre_modelo}\nEstado: {estado}\nOrigen de los datos: {info['fuente']}\n")
+        f.write(f"Fecha: {info['fecha_entrenamiento']}\nSeñas ({len(nombres)}): {', '.join(nombres)}\n")
+        f.write(f"Entrenamiento: {len(X_tr)} muestras{'' if args.sintetico else ' (x10 con aumento)'} | Validación: {len(X_va)}\n")
+        f.write(f"Precisión en validación: {precision * 100:.1f}%\n")
+        f.write(f"Prueba de estrés (espejo, giros de ±25°, doble ruido): {estres * 100:.1f}%\n")
+        f.write("\nMatriz de confusión de la validación (filas = real, columnas = predicho)\n")
+        f.write(tabla_confusion(nombres, confusion))
         if avisos:
             f.write("\nAviso: una sola toma de: " + ", ".join(avisos) + "\n")
 
     print("\nMatriz de confusión (filas = real, columnas = predicho):")
-    print("            " + " ".join(f"{n[:8]:>8}" for n in nombres))
-    for i, n in enumerate(nombres):
-        print(f"{n[:10]:>10}  " + " ".join(f"{v:>8}" for v in confusion[i]))
-    print(f"\nListo. Archivos en: {os.path.abspath(args.salida)}")
+    print(tabla_confusion(nombres, confusion), end="")
+    print(f"\nListo. Archivos en: {os.path.abspath(args.salida)}  |  informe: {os.path.basename(ruta_informe)}")
     if estado != "validado":
-        print("Recuerda: este modelo NO está validado por la experta; la app lo marca como 'Modelo de prueba'.")
+        print("Recuerda: este modelo NO está validado por la experta; la app lo marca con la etiqueta «🧪 Sin validar».")
 
 
 if __name__ == "__main__":

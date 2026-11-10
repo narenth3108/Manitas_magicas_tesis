@@ -1,0 +1,35 @@
+Modelo: letras
+Estado: sin_validar
+Origen de los datos: videos de las señas de la app (una persona, una toma por seña)
+Fecha: 2026-11-10
+Señas (22): A, B, C, D, E, F, G, H, I, K, L, M, N, O, P, Q, R, T, U, V, W, Y
+Entrenamiento: 804 muestras (x10 con aumento) | Validación: 270
+Precisión en validación: 100.0%
+Prueba de estrés (espejo, giros de ±25°, doble ruido): 99.8%
+
+Matriz de confusión de la validación (filas = real, columnas = predicho)
+             A   B   C   D   E   F   G   H   I   K   L   M   N   O   P   Q   R   T   U   V   W   Y
+        A   17   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+        B    0  10   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+        C    0   0  15   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+        D    0   0   0  13   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+        E    0   0   0   0  11   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+        F    0   0   0   0   0  14   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+        G    0   0   0   0   0   0   7   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+        H    0   0   0   0   0   0   0  11   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+        I    0   0   0   0   0   0   0   0  11   0   0   0   0   0   0   0   0   0   0   0   0   0
+        K    0   0   0   0   0   0   0   0   0  15   0   0   0   0   0   0   0   0   0   0   0   0
+        L    0   0   0   0   0   0   0   0   0   0  13   0   0   0   0   0   0   0   0   0   0   0
+        M    0   0   0   0   0   0   0   0   0   0   0  10   0   0   0   0   0   0   0   0   0   0
+        N    0   0   0   0   0   0   0   0   0   0   0   0   7   0   0   0   0   0   0   0   0   0
+        O    0   0   0   0   0   0   0   0   0   0   0   0   0  12   0   0   0   0   0   0   0   0
+        P    0   0   0   0   0   0   0   0   0   0   0   0   0   0   9   0   0   0   0   0   0   0
+        Q    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   8   0   0   0   0   0   0
+        R    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0  11   0   0   0   0   0
+        T    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0  18   0   0   0   0
+        U    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0  14   0   0   0
+        V    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0  15   0   0
+        W    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0  14   0
+        Y    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0  15
+
+Aviso: una sola toma de: A, B, C, D, E, F, G, H, I, K, L, M, N, O, P, Q, R, T, U, V, W, Y

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- filesDir/muestras/  → aquí se guarda muestras_lsc.csv (modo recolección) -->
+    <files-path name="muestras" path="muestras/" />
+</paths>

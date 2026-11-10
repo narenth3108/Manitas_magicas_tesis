@@ -1,13 +1,46 @@
-Estado: prueba_tecnica
-Origen de los datos: sintetico
-Entrenamiento: 36000 muestras (x aumento) | Validación: 6000
-Precisión en validación: 99.7%
+Entrenamiento desde los videos de la app — 2026-11-10
+Fuente: videos de las señas de la app (una persona, una toma por seña)
 
-Matriz de confusión (filas = real, columnas = predicho)
-             dedos_0  dedos_1  dedos_2  dedos_3  dedos_4  dedos_5
-   dedos_0       998        2        0        0        0        0
-   dedos_1         0      997        3        0        0        0
-   dedos_2         0        0      998        2        0        0
-   dedos_3         0        0        3      991        6        0
-   dedos_4         0        0        0        2      998        0
-   dedos_5         0        0        0        0        0     1000
+Muestras sacadas de cada video (cuadros con la seña quieta):
+  seña  cuadros  con mano  quietos
+     0       96        66       40
+     1       84        61       46
+     2       96        78       60
+     3      105        89       66
+     4      102        78       65
+     5       93        72       49
+     6       81        60       45
+     7       90        69       43
+     8       96        82       58
+     9      117        97       77
+    10      141       118       89
+     A      132       105       82
+     B      114        67       49
+     C      114        82       71
+     D      105        74       61
+     E       99        70       55
+     F      105        83       67
+     G      102        69       31
+     H      117        83       51
+     I       87        64       51
+     K      120        92       72
+     L      105        83       62
+     M      108        95       46
+     N       87        60       31
+     O       96        72       60
+     P      102        70       44
+     Q       99        58       40
+     R      105        80       52
+     T      129        95       88
+     U      111        89       70
+     V      120        93       72
+     W      117        84       67
+     Y      123        90       72
+
+Modelos:
+  letras: 22 señas | entrenamiento 804 | validación 270 | precisión 100.0% | estrés 99.8% | estado sin_validar
+  numeros: 11 señas | entrenamiento 397 | validación 131 | precisión 100.0% | estrés 98.9% | estado sin_validar
+
+Ojo: todas las muestras son de una sola persona y de una sola toma por seña. La validación se hace
+con el final de cada toma, así que la precisión es optimista. La prueba real es con otras
+personas (niños y adultos) frente al celular. Detalle y matrices: informe_letras.txt, informe_numeros.txt

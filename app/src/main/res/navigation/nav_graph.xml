@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/bienvenidaFragment">
+
+    <fragment
+        android:id="@+id/bienvenidaFragment"
+        android:name="com.manitasmagicas.app.ui.bienvenida.BienvenidaFragment"
+        android:label="Bienvenida">
+        <action
+            android:id="@+id/action_bienvenida_to_registroWho"
+            app:destination="@id/registroWhoFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/registroWhoFragment"
+        android:name="com.manitasmagicas.app.ui.registro.RegistroWhoFragment"
+        android:label="Quien aprende">
+        <action
+            android:id="@+id/action_who_to_nombre"
+            app:destination="@id/registroNombreFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/registroNombreFragment"
+        android:name="com.manitasmagicas.app.ui.registro.RegistroNombreFragment"
+        android:label="Nombre">
+        <action
+            android:id="@+id/action_nombre_to_avatar"
+            app:destination="@id/registroAvatarFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/registroAvatarFragment"
+        android:name="com.manitasmagicas.app.ui.registro.RegistroAvatarFragment"
+        android:label="Avatar">
+        <action
+            android:id="@+id/action_avatar_to_inicio"
+            app:destination="@id/inicioFragment"
+            app:popUpTo="@id/bienvenidaFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/inicioFragment"
+        android:name="com.manitasmagicas.app.ui.inicio.InicioFragment"
+        android:label="Inicio" />
+
+    <fragment
+        android:id="@+id/diccionarioSubcatsFragment"
+        android:name="com.manitasmagicas.app.ui.diccionario.DiccionarioSubcatsFragment"
+        android:label="Diccionario">
+        <action
+            android:id="@+id/action_subcats_to_palabras"
+            app:destination="@id/diccionarioPalabrasFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/diccionarioPalabrasFragment"
+        android:name="com.manitasmagicas.app.ui.diccionario.DiccionarioPalabrasFragment"
+        android:label="Palabras">
+        <argument android:name="subcatId" app:argType="string" />
+        <action
+            android:id="@+id/action_palabras_to_detalle"
+            app:destination="@id/diccionarioDetalleFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/diccionarioDetalleFragment"
+        android:name="com.manitasmagicas.app.ui.diccionario.DiccionarioDetalleFragment"
+        android:label="Detalle">
+        <argument android:name="subcatId" app:argType="string" />
+        <argument android:name="palabra" app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/practicaFragment"
+        android:name="com.manitasmagicas.app.ui.practica.PracticaFragment"
+        android:label="Practica">
+        <action
+            android:id="@+id/action_practica_to_juego"
+            app:destination="@id/juegoFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/juegoFragment"
+        android:name="com.manitasmagicas.app.ui.practica.JuegoFragment"
+        android:label="Juego">
+        <argument android:name="juegoId" app:argType="integer" />
+        <argument android:name="dificultad" app:argType="integer" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/vozFragment"
+        android:name="com.manitasmagicas.app.ui.voz.VozFragment"
+        android:label="Voz" />
+
+    <fragment
+        android:id="@+id/gestoFragment"
+        android:name="com.manitasmagicas.app.ui.gesto.GestoFragment"
+        android:label="Gesto" />
+
+</navigation>

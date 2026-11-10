@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "estado": "sin_validar",
+  "descripcion": "Reconoce los números del 0 al 10. Modelo aún sin validar con otras personas.",
+  "datos": "real",
+  "fuente": "videos de las señas de la app (una persona, una toma por seña)",
+  "senas": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10"
+  ],
+  "caracteristicas": 63,
+  "muestras_entrenamiento": 397,
+  "muestras_validacion": 131,
+  "precision_validacion": 1.0,
+  "precision_estres": 0.9893,
+  "fecha_entrenamiento": "2026-11-10"
+}
