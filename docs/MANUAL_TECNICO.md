@@ -114,7 +114,7 @@ Paquete base: `app/src/main/java/com/manitasmagicas/app/`
 | `perfil` | Nombre del niño, avatar (personaje o ruta de la foto) y fecha de creación. |
 | `palabra_aprendida` | Cada palabra abierta en el diccionario: veces vista y última vez. Alimenta el contador de Inicio. |
 | `progreso_juego` | Por juego (1–5) y dificultad (1–3): mejores estrellas, mejor puntaje, partidas y última vez. Siempre se guarda el mejor resultado. |
-| `sena_video` | Archivo de cada video y su validación: estado (`prueba_tecnica`, `pendiente`, `validado`), quién validó, fecha y notas. |
+| `sena_video` | Archivo de cada video y su validación: estado (`prueba_tecnica`, `pendiente`, `validado`), quién validó, fecha y notas. Los 171 videos están como `validado`. |
 
 La base de datos está en la **versión 4**. La migración `MIGRACION_3_4` (en `AppDatabase.kt`) agregó `progreso_juego` sin borrar los datos.
 
@@ -135,7 +135,7 @@ La base de datos está en la **versión 4**. La migración `MIGRACION_3_4` (en `
    ```kotlin
    "Buenos días" to "sena_buenos_dias",
    ```
-6. Al abrirse, la app registra el video en `sena_video` con estado `pendiente`. Cuando la experta lo apruebe, ese estado debe pasar a `validado`, con su nombre y la fecha. Una fila `validado` nunca se sobrescribe.
+6. Al abrirse, la app registra cada video de `VideosSenas.kt` en la tabla `sena_video` como `validado`, con el nombre de la experta (Ixchel Natali Ulcue Cardona) y la fecha de validación (22 de julio de 2026), constantes `EXPERTA` y `FECHA_VALIDACION` de `AppDatabase.kt`. Si agregas una seña nueva que la experta todavía no ha revisado, ajusta esas constantes o el estado en `registrarVideos`. Una fila `validado` nunca se sobrescribe.
 7. Ejecuta las pruebas: `DiccionarioTest` avisa si alguna palabra quedó sin video o si sobra un video.
 8. Si la palabra se dice distinto en voz alta, agrégala a la tabla `COMO_SE_DICE` de `BuscadorPalabras.kt` (por ejemplo, `"doctor" to "Médico"`).
 
@@ -144,7 +144,7 @@ La base de datos está en la **versión 4**. La migración `MIGRACION_3_4` (en `
 ## 8. Módulo voz → seña
 
 - Usa `SpeechRecognizer` de Android en **español de Colombia** (`es-CO`) y pide hasta 5 transcripciones.
-- `BuscadorPalabras` normaliza el texto (minúsculas, sin tildes ni signos), convierte los números dichos en cifras, aplica las equivalencias infantiles (`COMO_SE_DICE`) y busca primero las expresiones más largas, por ejemplo «no entiendo» antes que «no».
+- `BuscadorPalabras` normaliza el texto (minúsculas, sin tildes ni signos), convierte los números dichos en cifras (pero «uno» y «una» solo cuentan como el número 1 si se dicen solas, porque dentro de una frase son artículos), aplica las equivalencias infantiles (`COMO_SE_DICE`) y busca primero las expresiones más largas, por ejemplo «no entiendo» antes que «no».
 - Si hay una sola palabra, su video se repite. Si hay varias, se reproducen en secuencia y cada una tiene su ficha.
 - El reconocedor de Android normalmente necesita internet, salvo que el celular tenga descargado el paquete de voz en español.
 
@@ -197,8 +197,6 @@ En Android Studio: clic derecho en `app/src/test` → **Run Tests**. No necesita
 
 | Problema | Detalle |
 |---|---|
-| «una» se toma como el número 1 | En una frase como «hay una palabra», el artículo «una» se traduce como la seña del 1 (tabla `NUMEROS` de `BuscadorPalabras.kt`). |
-| Números y letras se ven duplicados | En Voz → seña, para números y letras se muestra el ícono y el texto juntos («1 1»), lo que puede leerse como «11». |
 | Aviso de páginas de 16 KB | Android Studio puede avisar *«APK is not compatible with 16 KB devices»* por las librerías nativas. No afecta a celulares actuales de 4 KB; para publicar en Google Play habrá que migrar TensorFlow Lite a LiteRT. |
 | `libmediapipe_tasks_vision_jni.so not found` | Ocurría con MediaPipe 0.10.14 en emuladores x86; se resolvió con la versión 0.10.29. |
 

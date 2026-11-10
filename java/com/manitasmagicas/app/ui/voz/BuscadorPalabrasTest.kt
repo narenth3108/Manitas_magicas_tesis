@@ -46,6 +46,9 @@ class BuscadorPalabrasTest {
     fun los_numeros_dichos_con_letras_encuentran_el_digito() {
         assertEquals(listOf("3"), palabras("tres"))
         assertEquals(listOf("0"), palabras("cero"))
+        assertEquals(listOf("1"), palabras("uno"))
+        // Dentro de una frase, "una" es un artículo y no el número 1
+        assertEquals(listOf("Amarillo"), palabras("hay una palabra amarillo"))
     }
 
     @Test

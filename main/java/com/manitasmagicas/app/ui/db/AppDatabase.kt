@@ -77,30 +77,40 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         private const val NOTA_VIDEO =
-            "Video grabado por el equipo. Pendiente de revisión de la experta en LSC: " +
-                "cuando ella lo apruebe, cambiar estadoValidacion a 'validado'."
+            "Video de autoría propia, señas realizadas por Alejandro Orjuela Zamudio. " +
+                "Validado por la experta el 22 de julio de 2026."
+
+        /** Experta que revisó y aprobó los 171 videos de las señas. */
+        private const val EXPERTA = "Ixchel Natali Ulcue Cardona"
+
+        /** 22 de julio de 2026, 00:00 hora de Colombia (UTC-5), en milisegundos. */
+        private const val FECHA_VALIDACION = 1_784_696_400_000L
 
         /**
          * Registra en la tabla sena_video los videos de VideosSenas (palabra -> archivo en res/raw).
          *
+         *  - Los 171 videos ya fueron validados por la experta (22 de julio de 2026), así que se
+         *    registran como "validado", con su nombre y la fecha.
          *  - INSERT OR IGNORE: si la palabra ya tiene fila, no se duplica.
-         *  - UPDATE: si la fila ya existía y NO está validada, se actualiza al archivo vigente
-         *    (así se corrige el video de relleno que traía "Hola" en versiones anteriores).
-         *  - Una fila "validado" nunca se toca: la experta ya la aprobó.
+         *  - UPDATE: si la fila ya existía y NO estaba validada (instalaciones anteriores, donde
+         *    quedó "pendiente"), se actualiza al archivo vigente y se marca como validada.
+         *  - Una fila "validado" nunca se toca.
          */
         private fun registrarVideos(db: SupportSQLiteDatabase) {
             db.beginTransaction()
             try {
                 for ((palabra, archivo) in VideosSenas.ARCHIVOS) {
                     db.execSQL(
-                        "INSERT OR IGNORE INTO sena_video (palabra, archivoVideo, estadoValidacion, notas) VALUES (?, ?, 'pendiente', ?)",
-                        arrayOf<Any>(palabra, archivo, NOTA_VIDEO)
+                        "INSERT OR IGNORE INTO sena_video " +
+                            "(palabra, archivoVideo, estadoValidacion, expertoValidador, fechaValidacion, notas) " +
+                            "VALUES (?, ?, 'validado', ?, ?, ?)",
+                        arrayOf<Any>(palabra, archivo, EXPERTA, FECHA_VALIDACION, NOTA_VIDEO)
                     )
                     db.execSQL(
-                        "UPDATE sena_video SET archivoVideo = ?, " +
-                            "estadoValidacion = CASE WHEN estadoValidacion = 'prueba_tecnica' THEN 'pendiente' ELSE estadoValidacion END " +
+                        "UPDATE sena_video SET archivoVideo = ?, estadoValidacion = 'validado', " +
+                            "expertoValidador = ?, fechaValidacion = ?, notas = ? " +
                             "WHERE palabra = ? AND estadoValidacion != 'validado'",
-                        arrayOf<Any>(archivo, palabra)
+                        arrayOf<Any>(archivo, EXPERTA, FECHA_VALIDACION, NOTA_VIDEO, palabra)
                     )
                 }
                 db.setTransactionSuccessful()

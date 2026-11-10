@@ -18,6 +18,8 @@ data class ResultadoVoz(val palabra: String, val subcat: SubCategoria)
  *    completa sobre sus palabras sueltas.
  *  - Se devuelven en el orden en que se dijeron, sin repetir.
  *  - Los números dichos con letras ("tres") encuentran el dígito ("3").
+ *  - "uno" / "una" solo cuentan como el número 1 si se dicen solas: dentro de una frase
+ *    ("hay una palabra amarillo") son artículos y no se traducen.
  *  - Las letras sueltas del abecedario NO se buscan por voz: el reconocedor las confunde
  *    con casi cualquier sonido.
  */
@@ -30,6 +32,9 @@ object BuscadorPalabras {
         "cuatro" to "4", "cinco" to "5", "seis" to "6", "siete" to "7", "ocho" to "8", "nueve" to "9",
         "diez" to "10"
     )
+
+    /** Palabras que también son artículos: solo se toman como el número 1 si se dicen solas. */
+    private val UNO_O_ARTICULO = setOf("uno", "una")
 
     /**
      * Cómo lo dice un niño -> cómo se llama en el diccionario (el nombre del diccionario es el
@@ -99,7 +104,10 @@ object BuscadorPalabras {
     }
 
     private fun buscarEnTexto(texto: String): List<ResultadoVoz> {
-        val tokens = tokenizar(texto).map { NUMEROS[it] ?: it }
+        val crudos = tokenizar(texto)
+        val tokens = crudos.map { t ->
+            if (t in UNO_O_ARTICULO && crudos.size > 1) t else (NUMEROS[t] ?: t)
+        }
         if (tokens.isEmpty()) return emptyList()
 
         val usado = BooleanArray(tokens.size)

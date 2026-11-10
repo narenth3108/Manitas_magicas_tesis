@@ -184,7 +184,7 @@ class VozFragment : Fragment() {
         binding.filaPalabras.removeAllViews()
         resultados.forEachIndexed { i, resultado ->
             val ficha = TextView(requireContext()).apply {
-                text = "${icono(resultado)} ${resultado.palabra}"
+                text = etiqueta(resultado)
                 textSize = 14f
                 setTypeface(typeface, Typeface.BOLD)
                 setPadding(dp(14), dp(8), dp(14), dp(8))
@@ -212,6 +212,15 @@ class VozFragment : Fragment() {
 
     private fun icono(resultado: ResultadoVoz): String = DiccionarioRepo.icono(resultado.palabra, resultado.subcat.esLetras)
 
+    /**
+     * Texto de la ficha y del título: ícono + palabra ("🐶 Perro"). En números y letras el ícono
+     * es el mismo texto, así que se muestra una sola vez ("1" y no "1 1", que se leía como "11").
+     */
+    private fun etiqueta(resultado: ResultadoVoz): String {
+        val ic = icono(resultado)
+        return if (ic == resultado.palabra) resultado.palabra else "$ic ${resultado.palabra}"
+    }
+
     /** Reproduce la seña número [i] de lo que se dijo, aquí mismo en la tarjeta. */
     private fun reproducir(i: Int) {
         if (_binding == null || resultados.isEmpty()) return
@@ -221,7 +230,7 @@ class VozFragment : Fragment() {
         val varias = resultados.size > 1
         enPausa = false
 
-        binding.textoPalabra.text = "${icono(actual)} ${actual.palabra}"
+        binding.textoPalabra.text = etiqueta(actual)
         binding.textoPalabra.visibility = View.VISIBLE
         binding.btnVerDetalle.visibility = View.VISIBLE
         marcarFicha()
