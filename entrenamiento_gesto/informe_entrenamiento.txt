@@ -1,0 +1,13 @@
+Estado: prueba_tecnica
+Origen de los datos: sintetico
+Entrenamiento: 36000 muestras (x aumento) | Validación: 6000
+Precisión en validación: 99.7%
+
+Matriz de confusión (filas = real, columnas = predicho)
+             dedos_0  dedos_1  dedos_2  dedos_3  dedos_4  dedos_5
+   dedos_0       998        2        0        0        0        0
+   dedos_1         0      997        3        0        0        0
+   dedos_2         0        0      998        2        0        0
+   dedos_3         0        0        3      991        6        0
+   dedos_4         0        0        0        2      998        0
+   dedos_5         0        0        0        0        0     1000

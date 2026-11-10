@@ -1,0 +1,31 @@
+# Android Studio / Gradle
+*.iml
+.gradle/
+local.properties
+.idea/
+.DS_Store
+build/
+/captures
+.externalNativeBuild
+.cxx
+
+# Instaladores: se publican en "Releases", no dentro del código
+*.apk
+*.aab
+
+# Archivo temporal de la descarga del modelo de MediaPipe
+app/src/main/assets/gesto/hand_landmarker.task.part
+
+# Video de prueba que ya no se usa
+app/src/main/res/raw/sena_hola_prueba.mp4
+
+# Videos originales de la cámara (muy pesados): no se suben
+videos_originales/
+
+# Python
+__pycache__/
+*.pyc
+
+# Windows / OneDrive
+Thumbs.db
+desktop.ini

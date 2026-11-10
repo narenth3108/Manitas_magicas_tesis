@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "Si usas este trabajo, por favor cítalo de la siguiente manera."
+title: "Manitas Mágicas: aplicación didáctica para el entrenamiento y traducción bidireccional de la Lengua de Señas Colombiana (LSC)"
+type: software
+authors:
+  - family-names: "Orjuela Zamudio"
+    given-names: "Alejandro"
+    affiliation: "Universidad Santo Tomás"
+  - family-names: "Hernández Quintero"
+    given-names: "Narenth Camilo"
+    affiliation: "Universidad Santo Tomás"
+repository-code: "https://github.com/narenth3108/Manitas_magicas_tesis"
+version: "0.1"
+keywords:
+  - "Lengua de Señas Colombiana"
+  - "LSC"
+  - "Android"
+  - "MediaPipe"
+  - "TensorFlow Lite"
+  - "educación inclusiva"
+preferred-citation:
+  type: thesis
+  title: "Desarrollo de una aplicación didáctica para el entrenamiento y traducción bidireccional de la Lengua de Señas Colombiana (LSC), orientada a población infantil, basada en reconocimiento de gestos y voz, con validación mediante juicio de expertos"
+  authors:
+    - family-names: "Orjuela Zamudio"
+      given-names: "Alejandro"
+    - family-names: "Hernández Quintero"
+      given-names: "Narenth Camilo"
+  thesis-type: "Trabajo de grado (Ingeniería Electrónica)"
+  institution:
+    name: "Universidad Santo Tomás"
+  year: 2026
+  url: "https://github.com/narenth3108/Manitas_magicas_tesis"

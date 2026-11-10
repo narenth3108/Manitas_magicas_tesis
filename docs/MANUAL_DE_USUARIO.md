@@ -1,0 +1,191 @@
+<div align="center">
+<img src="img/logo.png" width="90" alt="Logo"/>
+
+# Manual de usuario — Manitas Mágicas
+
+*Guía para niñas, niños y adultos que los acompañan*
+
+</div>
+
+---
+
+## Contenido
+
+1. [Antes de empezar](#1-antes-de-empezar)
+2. [Instalar la aplicación](#2-instalar-la-aplicación)
+3. [Primer uso: crear el perfil](#3-primer-uso-crear-el-perfil)
+4. [Pantalla de inicio](#4-pantalla-de-inicio)
+5. [Diccionario: aprender señas](#5-diccionario-aprender-señas)
+6. [Práctica y memoria: los juegos](#6-práctica-y-memoria-los-juegos)
+7. [Voz a seña](#7-voz-a-seña)
+8. [Seña a texto](#8-seña-a-texto)
+9. [Preguntas frecuentes y solución de problemas](#9-preguntas-frecuentes-y-solución-de-problemas)
+10. [Privacidad](#10-privacidad)
+
+---
+
+## 1. Antes de empezar
+
+| Necesitas | Detalle |
+|---|---|
+| Celular o tableta | Android 7.0 o superior. La aplicación se probó en un Motorola moto g84 5G con Android 15. |
+| Espacio libre | Unos 100 MB. |
+| Internet | Solo para el módulo **Voz a seña**. El diccionario, los juegos y la cámara funcionan sin internet. |
+| Permisos | **Micrófono** (Voz a seña) y **cámara** (Seña a texto). La app los pide la primera vez que se usan. |
+
+> 💡 **Para los adultos:** la app está pensada para que el niño la use acompañado. Los dibujos y los videos le permiten usarla aunque todavía no sepa leer, y el módulo de voz está pensado para que el adulto oyente le hable.
+
+---
+
+## 2. Instalar la aplicación
+
+1. Descarga el archivo **`ManitasMagicas.apk`** en el celular, desde la sección **Releases** de este repositorio o desde el enlace que te compartan.
+2. Ábrelo. Si Android avisa que la instalación de *fuentes desconocidas* está bloqueada, toca **Configuración** y activa **Permitir de esta fuente** para la aplicación con la que lo abriste (Chrome, Archivos, Drive…).
+3. Toca **Instalar** y luego **Abrir**.
+
+> Si vas a instalarla desde el código con Android Studio, sigue el [manual técnico](MANUAL_TECNICO.md).
+
+---
+
+## 3. Primer uso: crear el perfil
+
+| | | | | |
+|:-:|:-:|:-:|:-:|:-:|
+| <img src="img/capturas/01_bienvenida.png" width="140"/> | <img src="img/capturas/02_informacion.png" width="140"/> | <img src="img/capturas/03_quien_aprende.png" width="140"/> | <img src="img/capturas/04_nombre.png" width="140"/> | <img src="img/capturas/05_personaje.png" width="140"/> |
+| **1.** Bienvenida | **2.** Información (ⓘ) | **3.** ¿Quién aprende? | **4.** Nombre | **5.** Personaje o foto |
+
+1. En la pantalla de bienvenida toca **Empezar 👋**. El botón **ⓘ** de arriba explica en pocas palabras qué es la aplicación.
+2. En **¿Quién va a aprender hoy?** toca **Soy niño o niña**.
+3. Escribe el nombre del niño y toca **Siguiente →**.
+4. Elige un personaje (👧 🧒 🐱 🐶 🐴 🐵) o toca **📷 Subir mi foto** para usar una foto de la galería.
+5. Toca **¡Guardar mi perfil! 🎉**. La aplicación abre la pantalla de inicio.
+
+---
+
+## 4. Pantalla de inicio
+
+<img src="img/capturas/06_inicio.png" width="200" align="right" alt="Inicio"/>
+
+La pantalla de inicio saluda al niño por su nombre y muestra su personaje. Desde aquí se entra a los cuatro modos:
+
+- 📖 **Diccionario:** aprender señas nuevas.
+- 🧩 **Práctica y memoria:** jugar y repasar.
+- 🎤 **Voz a seña:** hablar y ver la seña.
+- ✋ **Seña a texto:** mostrar una seña a la cámara.
+
+La tarjeta de abajo cuenta **cuántas señas ha aprendido de 171**, muestra una barra de avance y la próxima meta (5, 10, 25, 50, 75, 100, 130 y todas). El botón **🎮 ¡A jugar y aprender más!** lleva directo al siguiente reto.
+
+En cualquier momento puedes moverte con la **barra inferior**: Inicio, Aprender, Practicar, Voz y Cámara.
+
+<br clear="right"/>
+
+---
+
+## 5. Diccionario: aprender señas
+
+| | | |
+|:-:|:-:|:-:|
+| <img src="img/capturas/07_temas.png" width="170"/> | <img src="img/capturas/08_palabras_del_tema.png" width="170"/> | <img src="img/capturas/09_video_de_la_sena.png" width="170"/> |
+| **1.** Elige un tema | **2.** Elige una palabra | **3.** Mira la seña |
+
+1. Toca **Aprender** en la barra inferior o **Diccionario** en el inicio.
+2. Elige uno de los **20 temas**: Familia, Emociones, Necesidades básicas, Saludos y cortesía, Expresiones funcionales, Lugares del colegio, Objetos del colegio, Más del colegio, Lugares de la casa, Objetos de la casa, Acciones en casa, Partes del cuerpo, Salud y seguridad, Lugares de la salud, Yo puedo…, Animales, Colores, Números, Vocales y Abecedario.
+3. Toca una palabra. El video de la seña se repite solo.
+   - **Toca el video** para pausarlo o continuar.
+   - **▸ Repetir seña** lo vuelve a empezar.
+   - **← atrás** regresa a la lista.
+
+Cada palabra que abres cuenta como **aprendida** y suma en la tarjeta de la pantalla de inicio. La lista completa de señas está en [VOCABULARIO.md](VOCABULARIO.md).
+
+---
+
+## 6. Práctica y memoria: los juegos
+
+| | |
+|:-:|:-:|
+| <img src="img/capturas/10_mapa_de_juegos.png" width="190"/> | <img src="img/capturas/11_encuentra_la_pareja.png" width="190"/> |
+| Mapa de juegos | Juego «Encuentra la pareja» |
+
+En el mapa hay **5 juegos**, cada uno con los niveles **🌱 Fácil, Medio y Difícil**:
+
+| Juego | Cómo se juega |
+|---|---|
+| **1 · Encuentra la pareja** | Mira el dibujo y toca el video que muestra su seña. |
+| **2 · ¿Qué seña es?** | Mira el video de la seña y toca la imagen correcta. |
+| **3 · El tren de las palabras** | Mira la seña del vagón marcado y toca la palabra que va en él. Cuando el tren se llena, ¡sale con confeti! |
+| **4 · El mundo de las emociones** | Mira la seña de una emoción y toca la cara que la expresa. |
+| **5 · La carrera de las señas** | Cada respuesta correcta hace avanzar a tu personaje. ¡Llega a la meta antes que los rivales! |
+
+**Estrellas ⭐**
+- Terminar un nivel da **1 estrella**.
+- Acertar a la primera al menos el 55 % de las preguntas da **2 estrellas**, y al menos el 85 %, **3 estrellas**.
+- En la carrera, 3 estrellas son máximo un error y 2 estrellas, máximo tres errores. Si un rival llega primero no hay estrellas, pero puedes volver a intentarlo.
+- En total se pueden reunir **45 estrellas**. Si juegas otra vez y te va peor, no pierdes lo que ya habías logrado.
+
+**Niveles que se abren 🔓**
+- Al empezar solo está abierto el nivel **Fácil** del primer juego.
+- Con al menos una estrella en un nivel se abre la siguiente dificultad de ese juego.
+- Con al menos una estrella en el **Fácil** de un juego se abre el **Fácil** del juego siguiente.
+
+Para salir de un juego toca la **✕** de arriba a la izquierda.
+
+---
+
+## 7. Voz a seña
+
+| | |
+|:-:|:-:|
+| <img src="img/capturas/12_voz_a_sena.png" width="190"/> | <img src="img/capturas/13_voz_a_sena_resultado.png" width="190"/> |
+| Antes de hablar | Resultado con dos señas |
+
+1. Toca **Voz** en la barra inferior. La primera vez, acepta el permiso del **micrófono**.
+2. Toca el botón azul del micrófono 🎤 y di una palabra o una frase corta, por ejemplo «hola», «mamá» o «perro amarillo».
+3. La aplicación muestra el video de la seña:
+   - Si dijiste **una palabra**, su video se repite.
+   - Si dijiste **varias**, los videos se reproducen uno tras otro, en el mismo orden. Toca una ficha para repetir esa seña.
+4. **📖 Ver más de esta seña** abre la palabra en el Diccionario.
+
+> 💡 Habla claro y cerca del celular. La app entiende palabras como las dice un niño: «doctor» muestra *Médico*, «mochila» muestra *Maleta* y «no entiendo» muestra *No entender*.
+
+---
+
+## 8. Seña a texto
+
+<img src="img/capturas/14_sena_a_texto.png" width="200" align="right" alt="Seña a texto"/>
+
+1. Toca **Cámara** en la barra inferior. La primera vez, acepta el permiso de la **cámara**.
+2. Pon la mano frente a la cámara, con buena luz y la palma hacia el celular. Sobre la mano aparece un «esqueleto» con 21 puntos: eso significa que la app la está viendo.
+3. **Mantén la seña quieta cerca de un segundo**. La barra verde se llena y la seña se escribe en la frase de abajo.
+4. **⌫** borra la última seña, **🗑** borra toda la frase y **🔄** cambia entre la cámara frontal y la trasera.
+
+> ⚠️ **Importante:** la versión actual trae un **modelo de prueba** (etiqueta «🧪 Modelo de prueba») que solo **cuenta los dedos levantados, de 0 a 5**. Todavía no reconoce señas de la LSC. El modelo con señas reales se entrenará con las muestras grabadas con la experta.
+
+<br clear="right"/>
+
+---
+
+## 9. Preguntas frecuentes y solución de problemas
+
+| Problema | Qué hacer |
+|---|---|
+| **Voz a seña dice que no hay internet** | El reconocedor de voz de Android necesita internet. Conéctate a wifi o datos, o descarga el paquete de voz en español en la configuración del celular. |
+| **«No te entendí»** o no encuentra la palabra | Habla más despacio y cerca del micrófono. Revisa que la palabra esté en el [vocabulario](VOCABULARIO.md). |
+| **«Este celular no tiene reconocimiento de voz»** | Instala o actualiza la aplicación **Google** y sus servicios de voz. |
+| **No aparece el esqueleto sobre la mano** | Revisa el permiso de la cámara, mejora la luz y muestra la mano completa, sin cortarla. |
+| **El número de dedos no es el correcto** | Muestra la palma de frente y separa bien los dedos. Es un modelo de prueba. |
+| **Un juego aparece con candado 🔒** | Gana al menos una estrella en el nivel anterior (ver [sección 6](#6-práctica-y-memoria-los-juegos)). |
+| **Quiero empezar de cero** | En el celular: Configuración → Aplicaciones → Manitas Mágicas → Almacenamiento → **Borrar datos**. Se pierden el perfil y el progreso. |
+
+---
+
+## 10. Privacidad
+
+- Todo se guarda **solo en el celular**: el nombre, el personaje o la foto, y el avance.
+- La aplicación **no tiene cuentas, publicidad ni servidores**, y no envía datos del niño a internet.
+- La foto de perfil se reduce a 320 × 320 píxeles y queda en la carpeta privada de la app.
+- La cámara analiza la mano en el momento y **no guarda fotos ni videos**.
+- El reconocimiento de voz lo hace el servicio de voz de Android del celular.
+
+---
+
+<div align="center"><sub>Manitas Mágicas · Trabajo de grado · Universidad Santo Tomás · 2026</sub></div>

@@ -1,2 +1,11 @@
-# Auto detect text files and perform LF normalization
+# Detecta automáticamente los archivos de texto y normaliza los saltos de línea
 * text=auto
+
+# Archivos binarios (no se comparan ni se modifican)
+*.mp4    binary
+*.tflite binary
+*.task   binary
+*.png    binary
+*.jpg    binary
+*.webp   binary
+*.jar    binary
