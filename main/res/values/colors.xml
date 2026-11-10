@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#F5F2FF</color>
+    <color name="card">#FFFFFF</color>
+    <color name="ink">#202542</color>
+    <color name="ink_soft">#6B7094</color>
+
+    <color name="coral">#FF6B57</color>
+    <color name="coral_dark">#E5503D</color>
+    <color name="coral_bg">#FFE9E5</color>
+
+    <color name="gold">#FFC23C</color>
+    <color name="gold_dark">#E8A80F</color>
+    <color name="gold_bg">#FFF6DF</color>
+
+    <color name="sky">#33A6F0</color>
+    <color name="sky_dark">#1C86D1</color>
+    <color name="sky_bg">#E4F4FF</color>
+
+    <color name="violet">#8B5CF6</color>
+    <color name="violet_dark">#7038E0</color>
+    <color name="violet_bg">#EFE8FF</color>
+
+    <color name="mint">#35C77E</color>
+    <color name="mint_dark">#1F9D5C</color>
+    <color name="mint_bg">#E3FBEE</color>
+
+    <color name="locked_bg">#E3E0F5</color>
+</resources>

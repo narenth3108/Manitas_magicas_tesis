@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Manitas Mágicas</string>
+
+    <string name="bienvenida_titulo">Manitas Mágicas ✨</string>
+    <string name="bienvenida_subtitulo">Aprende y traduce Lengua de Señas Colombiana jugando</string>
+    <string name="bienvenida_boton">Empezar 👋</string>
+    <string name="bienvenida_info_titulo">Manitas Mágicas</string>
+    <string name="bienvenida_info_texto">Una app para que niñas y niños aprendan Lengua de Señas Colombiana (LSC) jugando: diccionario visual, juegos de práctica por niveles, y traducción de voz a seña y de seña a texto.</string>
+
+    <string name="registro_quien_titulo">¿Quién va a aprender hoy? 😊</string>
+    <string name="registro_soy_nino">Soy niño o niña</string>
+    <string name="registro_crear_perfil">Crear el perfil del niño</string>
+    <string name="registro_nombre_titulo">¡Vamos a crear tu perfil! 🎉</string>
+    <string name="registro_nombre_pregunta">¿Cómo te llamas?</string>
+    <string name="registro_nombre_hint">Escribe tu nombre…</string>
+    <string name="registro_siguiente">Siguiente →</string>
+    <string name="registro_avatar_titulo">Elige tu personaje ⭐</string>
+    <string name="registro_guardar">¡Guardar mi perfil! 🎉</string>
+    <string name="registro_foto_subir">📷  Subir mi foto</string>
+    <string name="registro_foto_cambiar">📷  Cambiar mi foto</string>
+    <string name="registro_foto_error">No pude usar esa foto 😕 Prueba con otra</string>
+
+    <string name="nav_inicio">Inicio</string>
+    <string name="nav_diccionario">Aprender</string>
+    <string name="nav_practica">Practicar</string>
+    <string name="nav_voz">Voz</string>
+    <string name="nav_gesto">Cámara</string>
+
+    <string name="inicio_subtitulo">¿Qué quieres hacer hoy?</string>
+    <string name="inicio_diccionario_titulo">Diccionario</string>
+    <string name="inicio_diccionario_desc">Aprende señas nuevas</string>
+    <string name="inicio_practica_titulo">Práctica y memoria</string>
+    <string name="inicio_practica_desc">Juega y refuerza lo aprendido</string>
+    <string name="inicio_voz_titulo">Voz a seña</string>
+    <string name="inicio_voz_desc">Habla y mira la seña</string>
+    <string name="inicio_gesto_titulo">Seña a texto</string>
+    <string name="inicio_gesto_desc">Muestra tu seña a la cámara</string>
+
+    <string name="diccionario_titulo">Diccionario LSC</string>
+    <string name="diccionario_subtitulo">Toca un dibujo</string>
+    <string name="diccionario_palabra_subtitulo">Toca para ver la seña</string>
+    <string name="diccionario_video_placeholder">Video de la seña · próximamente</string>
+    <string name="diccionario_repetir">▶ Repetir seña</string>
+    <string name="diccionario_toca_pausar">Toca el video para pausarlo</string>
+
+    <string name="proximamente_voz">🚧 Voz a seña\n\nAquí se integrará SpeechRecognizer de Android.</string>
+
+    <string name="gesto_titulo">Seña a texto 📷</string>
+    <string name="gesto_subtitulo">Muestra tu mano a la cámara y mantén la seña quieta</string>
+    <string name="gesto_muestra_mano">Muestra tu mano ✋</string>
+    <string name="gesto_acerca_mano">Acerca un poco la mano 🔍</string>
+    <string name="gesto_no_seguro">🤔 No estoy seguro</string>
+    <string name="gesto_confianza">%1$d%% seguro</string>
+    <string name="gesto_frase_vacia">Aquí aparecerá lo que signes ✍️</string>
+    <string name="gesto_chip_prueba">🧪 Modelo de prueba</string>
+    <string name="gesto_voltear">Cambiar de cámara</string>
+    <string name="gesto_borrar_ultima">Borrar la última seña</string>
+    <string name="gesto_limpiar_todo">Borrar todo</string>
+    <string name="gesto_permiso_texto">Necesito ver tu mano para traducir tu seña 📷\n\nTodo se procesa en el celular: el video no se guarda ni se envía a ningún lado.</string>
+    <string name="gesto_permiso_boton">Permitir la cámara</string>
+    <string name="gesto_permiso_ajustes_texto">La cámara está desactivada para esta app.\n\nActívala en Ajustes para usar Seña a texto.</string>
+    <string name="gesto_permiso_ajustes_boton">Abrir ajustes</string>
+    <string name="gesto_cargando">Preparando la cámara…</string>
+    <string name="gesto_falta_modelo_manos">Falta el modelo de MediaPipe (hand_landmarker.task).\n\nConecta la computadora a internet, vuelve a compilar la app y ábrela de nuevo. Si sigue igual, mira el README.</string>
+    <string name="gesto_error_libreria">MediaPipe no pudo cargar su librería interna en este dispositivo.\n\nProcesador de este dispositivo: %1$s\n\nSi estás en un emulador del computador, prueba en el celular real.</string>
+    <string name="gesto_error_detector">No se pudo iniciar MediaPipe 😕</string>
+    <string name="gesto_error_camara">No se pudo abrir la cámara 😕</string>
+    <string name="gesto_sin_clasificador">Falta el clasificador de señas (sena_clasificador.tflite en assets/gesto).</string>
+</resources>
