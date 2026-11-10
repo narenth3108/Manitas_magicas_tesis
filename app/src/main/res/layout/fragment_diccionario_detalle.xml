@@ -7,15 +7,11 @@
 
     <TextView
         android:id="@+id/btn_atras"
+        style="@style/BotonAtras"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="← atrás"
-        android:textColor="@color/ink_soft"
-        android:textStyle="bold"
-        android:textSize="12sp"
-        android:clickable="true"
-        android:focusable="true"
-        android:padding="18dp" />
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="12dp" />
 
     <!-- fillViewport: el contenido ocupa todo el alto disponible, así la tarjeta queda
          en la MITAD de la pantalla. Si la tarjeta fuera más alta que la pantalla,

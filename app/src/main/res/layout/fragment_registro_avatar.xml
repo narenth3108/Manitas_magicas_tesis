@@ -8,15 +8,10 @@
 
     <TextView
         android:id="@+id/btn_atras"
+        style="@style/BotonAtras"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:clickable="true"
-        android:focusable="true"
-        android:padding="6dp"
-        android:text="← atrás"
-        android:textColor="@color/ink_soft"
-        android:textSize="12sp"
-        android:textStyle="bold" />
+        android:layout_marginBottom="6dp" />
 
     <!-- Todo el contenido va en el centro de la pantalla -->
     <LinearLayout

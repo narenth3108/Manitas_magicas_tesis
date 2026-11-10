@@ -1,8 +1,11 @@
 package com.manitasmagicas.app
 
 import android.os.Bundle
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import com.manitasmagicas.app.databinding.ActivityMainBinding
@@ -40,12 +43,36 @@ class MainActivity : AppCompatActivity() {
         navController = navHostFragment.navController
 
         configurarBarraInferior()
+        configurarBotonAtras()
 
         navController.addOnDestinationChangedListener { _, destination, _ ->
             val mostrar = tabsPrincipales.contains(destination.id)
             binding.bottomNav.visibility = if (mostrar) android.view.View.VISIBLE else android.view.View.GONE
             actualizarSeleccionTab(destination.id)
         }
+    }
+
+    /**
+     * El botón "← Atrás" (id btn_atras) está en casi todas las pantallas. Si la pantalla le puso su propia
+     * acción (por ejemplo Diccionario o el Registro, que vuelven a la pantalla anterior) se respeta; si no
+     * (Práctica, Voz, Seña a texto, la lista de temas), vuelve a Inicio.
+     * Así cualquier pantalla nueva con un botón btn_atras ya funciona sin escribir nada más.
+     */
+    private fun configurarBotonAtras() {
+        supportFragmentManager.registerFragmentLifecycleCallbacks(
+            object : FragmentManager.FragmentLifecycleCallbacks() {
+                override fun onFragmentViewCreated(fm: FragmentManager, f: Fragment, v: View, savedInstanceState: Bundle?) {
+                    val atras = v.findViewById<View>(R.id.btn_atras) ?: return
+                    if (atras.hasOnClickListeners()) return
+                    atras.setOnClickListener {
+                        if (!navController.popBackStack(R.id.inicioFragment, false)) {
+                            navController.navigate(R.id.inicioFragment)
+                        }
+                    }
+                }
+            },
+            true   // también en las pantallas que cuelgan del NavHostFragment
+        )
     }
 
     private fun configurarBarraInferior() {

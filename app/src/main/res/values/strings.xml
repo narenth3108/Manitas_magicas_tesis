@@ -42,7 +42,8 @@
     <string name="diccionario_palabra_subtitulo">Toca para ver la seña</string>
     <string name="diccionario_video_placeholder">Video de la seña · próximamente</string>
     <string name="diccionario_repetir">▶ Repetir seña</string>
-    <string name="diccionario_toca_pausar">Toca el video para pausarlo</string>
+    <string name="diccionario_toca_pausar">Toca el video para pausarlo y «Repetir seña» para verlo otra vez</string>
+    <string name="boton_atras">←  Atrás</string>
 
     <string name="proximamente_voz">🚧 Voz a seña\n\nAquí se integrará SpeechRecognizer de Android.</string>
 

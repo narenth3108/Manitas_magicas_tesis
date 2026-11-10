@@ -7,16 +7,12 @@
 
     <TextView
         android:id="@+id/btn_atras"
+        style="@style/BotonAtras"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="← atrás"
-        android:textColor="@color/ink_soft"
-        android:textStyle="bold"
-        android:textSize="12sp"
-        android:clickable="true"
-        android:focusable="true"
-        android:padding="18dp"
-        android:paddingBottom="0dp" />
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="2dp" />
 
     <TextView
         android:id="@+id/titulo"

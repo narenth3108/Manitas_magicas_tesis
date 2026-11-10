@@ -90,10 +90,10 @@ En cualquier momento puedes moverte con la **barra inferior**: Inicio, Aprender,
 
 1. Toca **Aprender** en la barra inferior o **Diccionario** en el inicio.
 2. Elige uno de los **20 temas**: Familia, Emociones, Necesidades básicas, Saludos y cortesía, Expresiones funcionales, Lugares del colegio, Objetos del colegio, Más del colegio, Lugares de la casa, Objetos de la casa, Acciones en casa, Partes del cuerpo, Salud y seguridad, Lugares de la salud, Yo puedo…, Animales, Colores, Números, Vocales y Abecedario.
-3. Toca una palabra. El video de la seña se repite solo.
-   - **Toca el video** para pausarlo o continuar.
-   - **▸ Repetir seña** lo vuelve a empezar.
-   - **← atrás** regresa a la lista.
+3. Toca una palabra. El video de la seña se ve **una vez** y se queda quieto al terminar (con un ▶ encima); no se repite solo.
+   - **▸ Repetir seña** la vuelve a mostrar (también puedes tocar el video cuando terminó).
+   - **Toca el video** mientras se reproduce para pausarlo o continuar.
+   - **← Atrás** (botón grande de arriba) regresa a la lista.
 
 Cada palabra que abres cuenta como **aprendida** y suma en la tarjeta de la pantalla de inicio. La lista completa de señas está en [VOCABULARIO.md](VOCABULARIO.md).
 

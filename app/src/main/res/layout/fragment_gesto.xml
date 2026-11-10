@@ -6,6 +6,14 @@
     android:background="@color/bg"
     android:orientation="vertical">
 
+    <TextView
+        android:id="@+id/btn_atras"
+        style="@style/BotonAtras"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="12dp" />
+
     <!-- Mantener presionado el título abre el modo de recolección (solo para el equipo) -->
     <TextView
         android:id="@+id/titulo_gesto"

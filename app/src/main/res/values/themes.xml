@@ -11,4 +11,19 @@
         <item name="android:windowLightStatusBar" tools:targetApi="23">true</item>
         <item name="android:windowBackground">@color/bg</item>
     </style>
+
+    <!-- El botón "← Atrás" de todas las pantallas. Para cambiar su tamaño: textSize y minHeight. -->
+    <style name="BotonAtras">
+        <item name="android:background">@drawable/bg_boton_atras</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:text">@string/boton_atras</item>
+        <item name="android:textColor">@color/violet_dark</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
 </resources>

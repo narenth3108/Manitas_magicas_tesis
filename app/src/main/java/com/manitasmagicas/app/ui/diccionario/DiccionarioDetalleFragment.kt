@@ -19,8 +19,9 @@ import kotlinx.coroutines.launch
 /**
  * Detalle de una palabra: muestra el dibujo y, si la palabra ya tiene su video de seña
  * registrado en la base de datos, lo reproduce DENTRO de la misma tarjeta.
- *  - Tocar el video: pausa / reanuda.
- *  - Botón "Repetir seña": lo reinicia desde el principio.
+ *  - El video se ve UNA vez al abrir la palabra y se queda quieto al terminar (con el ▶ encima):
+ *    no se repite solo. Para verlo otra vez: botón "Repetir seña" (o tocar el video).
+ *  - Tocar el video mientras se reproduce: pausa / reanuda.
  *  - Si la palabra todavía no tiene video, se ve el dibujo y "próximamente".
  */
 class DiccionarioDetalleFragment : Fragment() {
@@ -31,6 +32,9 @@ class DiccionarioDetalleFragment : Fragment() {
 
     // true cuando esta palabra tiene un video cargado en la tarjeta
     private var videoActivo = false
+
+    // true cuando el video llegó al final (se queda quieto esperando que el niño pulse "Repetir")
+    private var terminado = false
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -92,9 +96,15 @@ class DiccionarioDetalleFragment : Fragment() {
 
         binding.videoSena.setVideoURI(Uri.parse("android.resource://${ctx.packageName}/$resId"))
         binding.videoSena.setOnPreparedListener { reproductor ->
-            reproductor.isLooping = true   // la seña se repite sola, útil para aprenderla
+            reproductor.isLooping = false   // NO se repite sola: se repite con el botón "Repetir seña"
+            terminado = false
             _binding?.videoSena?.start()
             _binding?.indicadorPausa?.visibility = View.GONE
+        }
+        binding.videoSena.setOnCompletionListener {
+            // Termina y se queda en el último cuadro; el ▶ le avisa al niño que puede repetirla
+            terminado = true
+            _binding?.indicadorPausa?.visibility = View.VISIBLE
         }
         videoActivo = true
 
@@ -108,6 +118,7 @@ class DiccionarioDetalleFragment : Fragment() {
             Toast.makeText(requireContext(), "🔜 El video de esta seña todavía no está grabado", Toast.LENGTH_SHORT).show()
             return
         }
+        terminado = false
         binding.videoSena.seekTo(0)
         binding.videoSena.start()
         binding.indicadorPausa.visibility = View.GONE
@@ -115,6 +126,10 @@ class DiccionarioDetalleFragment : Fragment() {
 
     private fun alternarPausa() {
         if (!videoActivo) return
+        if (terminado) {          // ya terminó: tocarlo la vuelve a mostrar desde el principio
+            repetirSena()
+            return
+        }
         if (binding.videoSena.isPlaying) {
             binding.videoSena.pause()
             binding.indicadorPausa.visibility = View.VISIBLE

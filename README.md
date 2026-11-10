@@ -42,7 +42,7 @@ Manitas Mágicas busca reducir las barreras de comunicación entre los niños co
 |---|---|
 | 👤 **Registro** | Crea el perfil del niño con su nombre y un personaje (niña, niño, gato, perro, caballo o mico) o una foto propia que nunca sale del celular. |
 | 🏠 **Inicio** | Saluda al niño por su nombre, muestra cuántas señas lleva aprendidas de 171 y su próxima meta. |
-| 📖 **Diccionario** | 171 señas en video organizadas en 20 temas: temas → palabras → video de la seña en bucle. Funciona sin internet. |
+| 📖 **Diccionario** | 171 señas en video organizadas en 20 temas: temas → palabras → video de la seña (se ve una vez; el botón «Repetir seña» la muestra otra vez). Funciona sin internet. |
 | 🧩 **Práctica y memoria** | 5 juegos con 3 niveles de dificultad cada uno (15 niveles), estrellas y desbloqueo progresivo. |
 | 🎤 **Voz → seña** | El adulto dice una palabra o una frase corta y la app muestra el video de cada seña, en el orden en que se dijeron. |
 | ✋ **Seña → texto** | La cámara detecta la mano con MediaPipe (21 puntos) y un clasificador de TensorFlow Lite la convierte en texto. Tiene dos modos: **letras** (22 letras del alfabeto manual) y **números** (0 a 10). |
