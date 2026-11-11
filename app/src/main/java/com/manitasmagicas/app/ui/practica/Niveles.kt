@@ -193,7 +193,15 @@ object GeneradorPreguntas {
         return elegidas
     }
 
-    /** Preguntas de "elige entre [opciones] palabras". */
+    /**
+     * Preguntas de "elige entre [opciones] palabras".
+     *
+     * En una misma partida NO se repite ninguna seña: cada pregunta trae opciones que no han salido
+     * antes (ni como respuesta de otra pregunta ni como opción de una anterior). Así, por ejemplo, en
+     * «Encuentra la pareja» el niño nunca ve dos veces el mismo video en una partida.
+     * Solo si el banco no tiene palabras suficientes (como en las emociones, que son 5) se vuelven a
+     * usar: primero las que ya salieron como opción y, por último, las respuestas de otras preguntas.
+     */
     fun preguntas(
         banco: List<String>,
         rondas: Int,
@@ -202,11 +210,15 @@ object GeneradorPreguntas {
         azar: Random = Random.Default
     ): List<Pregunta> {
         val objetivos = elegirObjetivos(banco, rondas, aprendidas, azar)
+        val respuestas = objetivos.toSet()
+        val yaSalieron = HashSet<String>()          // opciones (no respuestas) que ya se mostraron
         return objetivos.map { objetivo ->
-            val distractores = banco
-                .filter { it != objetivo && !BancoPalabras.parecidas(it, objetivo) }
-                .shuffled(azar)
-                .take(opciones - 1)
+            val validas = banco.filter { it != objetivo && !BancoPalabras.parecidas(it, objetivo) }
+            val nuevas = validas.filter { it !in respuestas && it !in yaSalieron }.shuffled(azar)
+            val repetidas = validas.filter { it !in respuestas && it in yaSalieron }.shuffled(azar)
+            val deOtrasPreguntas = validas.filter { it in respuestas }.shuffled(azar)
+            val distractores = (nuevas + repetidas + deOtrasPreguntas).take(opciones - 1)
+            yaSalieron.addAll(distractores)
             Pregunta(objetivo, (distractores + objetivo).shuffled(azar))
         }
     }

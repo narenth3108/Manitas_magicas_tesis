@@ -307,10 +307,11 @@ class GestoFragment : Fragment() {
             b.btnModoNumeros to Modo.NUMEROS,
             b.btnModoPalabras to Modo.PALABRAS
         )
+        // Selector tipo "pestañas" sobre el encabezado: el modo elegido es una píldora blanca
         for ((vista, m) in botones) {
             val activo = m == modo
-            vista.setBackgroundResource(if (activo) R.drawable.bg_button_pill else R.drawable.bg_pill_suave)
-            vista.setTextColor(if (activo) blanco else violeta)
+            vista.setBackgroundResource(if (activo) R.drawable.bg_segmento_activo else 0)
+            vista.setTextColor(if (activo) violeta else blanco)
             vista.isSelected = activo
         }
         b.textoSubtitulo.setText(

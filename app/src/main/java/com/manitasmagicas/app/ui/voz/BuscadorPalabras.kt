@@ -8,6 +8,9 @@ import java.util.Locale
 /** Una palabra del diccionario que el reconocedor de voz creyó escuchar. */
 data class ResultadoVoz(val palabra: String, val subcat: SubCategoria)
 
+/** Lo que se encontró y la frase del reconocedor de la que salió (la que se muestra en «Escuché»). */
+data class Busqueda(val frase: String?, val resultados: List<ResultadoVoz>)
+
 /**
  * Convierte el texto que devuelve el reconocedor de voz ("hola mamá") en palabras del
  * diccionario. Es Kotlin puro (sin Android) para poder probarlo fácilmente.
@@ -95,12 +98,29 @@ object BuscadorPalabras {
      * candidatos = las posibles frases que devolvió el reconocedor, de la más a la menos probable.
      * Se usa la primera que contenga alguna palabra del diccionario.
      */
-    fun buscar(candidatos: List<String>): List<ResultadoVoz> {
+    fun buscar(candidatos: List<String>): List<ResultadoVoz> = buscarConFrase(candidatos).resultados
+
+    /**
+     * Igual que [buscar], pero dice también DE CUÁL frase salieron las palabras. Así la pantalla muestra
+     * esa frase y no la primera del reconocedor, que a veces es otra (por ejemplo, el niño dice «uno»,
+     * la primera opción del reconocedor es «21» y la segunda es «1»: se muestra «1», no «21»).
+     */
+    fun buscarConFrase(candidatos: List<String>): Busqueda {
         for (candidato in candidatos) {
             val encontrados = buscarEnTexto(candidato)
-            if (encontrados.isNotEmpty()) return encontrados
+            if (encontrados.isNotEmpty()) return Busqueda(candidato, encontrados)
         }
-        return emptyList()
+        return Busqueda(candidatos.firstOrNull(), emptyList())
+    }
+
+    /**
+     * ¿La frase escuchada dice lo mismo que la palabra encontrada? (por ejemplo «uno» o «1» y la seña «1»).
+     * Entonces no hace falta mostrar «Escuché: …» encima de la palabra: se vería repetido.
+     */
+    fun esLaMismaPalabra(frase: String, resultados: List<ResultadoVoz>): Boolean {
+        if (resultados.size != 1) return false
+        val dicho = tokenizar(frase).map { NUMEROS[it] ?: it }
+        return dicho == tokenizar(resultados[0].palabra)
     }
 
     private fun buscarEnTexto(texto: String): List<ResultadoVoz> {

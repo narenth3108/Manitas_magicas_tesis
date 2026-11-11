@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Esquinas de "visor" encima de la cámara: le indican al niño dónde poner las manos -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M2,16 L2,6 Q2,2 6,2 L16,2 M84,2 L94,2 Q98,2 98,6 L98,16 M98,84 L98,94 Q98,98 94,98 L84,98 M16,98 L6,98 Q2,98 2,94 L2,84"
+        android:strokeWidth="2.2"
+        android:strokeColor="#E6FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

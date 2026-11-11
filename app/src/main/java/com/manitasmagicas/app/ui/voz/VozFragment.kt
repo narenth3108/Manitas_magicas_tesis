@@ -33,6 +33,9 @@ import com.manitasmagicas.app.ui.practica.VideoSena
  *    dijeron, y la secuencia se repite. Cada palabra tiene su ficha; tocarla reproduce esa seña.
  *  - Tocar el video lo pausa / reanuda. "Ver más de esta seña" abre el detalle del Diccionario.
  *
+ * Si hay ruido o el reconocedor queda poco seguro ([CalidadAudio]), se le pide al niño que repita:
+ * «Repite, no se escuchó muy bien».
+ *
  * Nota: el reconocedor de voz de Android normalmente necesita internet
  * (sin internet solo funciona si el celular tiene descargado el paquete de voz en español).
  */
@@ -49,6 +52,7 @@ class VozFragment : Fragment() {
     private var indice = 0
     private var ficha = 0          // sube cada vez que cambia lo que se reproduce: así los avisos viejos se ignoran
     private var enPausa = false    // el niño pausó el video tocándolo
+    private val calidad = CalidadAudio()
 
     private val pedirPermiso =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
@@ -116,6 +120,7 @@ class VozFragment : Fragment() {
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
         }
         limpiarResultados()
+        calidad.reiniciar()
         mostrarAyuda("👂", "Escuchando…")
         ponerModoEscuchando(true)
         reconocedor?.startListening(intent)
@@ -126,12 +131,19 @@ class VozFragment : Fragment() {
             if (_binding == null) return
             ponerModoEscuchando(false)
             val candidatos = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf()
-            mostrarResultados(candidatos)
+            val confianzas = results?.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES)
+            mostrarResultados(candidatos, calidad.dudoso(confianzas))
         }
 
         override fun onError(error: Int) {
             if (_binding == null) return
             ponerModoEscuchando(false)
+            val conRuido = calidad.hayRuido() &&
+                (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
+            if (conRuido) {
+                avisarRuido()
+                return
+            }
             mostrarAyuda("🤔", "Intenta otra vez")
             mostrarEstado(
                 when (error) {
@@ -148,35 +160,54 @@ class VozFragment : Fragment() {
         }
 
         override fun onReadyForSpeech(params: Bundle?) {}
-        override fun onBeginningOfSpeech() {}
-        override fun onRmsChanged(rmsdB: Float) {}
+        override fun onBeginningOfSpeech() { calidad.empezoAHablar() }
+        override fun onRmsChanged(rmsdB: Float) { calidad.nivel(rmsdB) }
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() {}
         override fun onPartialResults(partialResults: Bundle?) {}
         override fun onEvent(eventType: Int, params: Bundle?) {}
     }
 
-    private fun mostrarResultados(candidatos: List<String>) {
-        val escuchado = candidatos.firstOrNull()
-        if (escuchado != null) {
+    /** @param dudoso hubo ruido o el reconocedor quedó poco seguro ([CalidadAudio]) */
+    private fun mostrarResultados(candidatos: List<String>, dudoso: Boolean) {
+        val busqueda = BuscadorPalabras.buscarConFrase(candidatos)
+        val encontrados = busqueda.resultados
+        val escuchado = busqueda.frase
+
+        // «Escuché: …» muestra la frase de la que salieron las palabras (no otra opción del reconocedor)
+        // y no se muestra si dice lo mismo que la palabra («uno» → 1), para que no se vea repetido.
+        if (escuchado != null && !BuscadorPalabras.esLaMismaPalabra(escuchado, encontrados)) {
             binding.textoEscuchado.text = "Escuché: “$escuchado”"
             binding.textoEscuchado.visibility = View.VISIBLE
         }
 
-        val encontrados = BuscadorPalabras.buscar(candidatos)
         if (encontrados.isEmpty()) {
-            mostrarAyuda("🤔", "No encontré esa palabra")
-            mostrarEstado("No encontré esa palabra en el diccionario. ¡Prueba con otra! 😊")
+            if (dudoso) {
+                avisarRuido()
+            } else {
+                mostrarAyuda("🤔", "No encontré esa palabra")
+                mostrarEstado("No encontré esa palabra en el diccionario. ¡Prueba con otra! 😊")
+            }
             return
         }
 
         resultados = encontrados
-        mostrarEstado(
-            if (encontrados.size == 1) "¡Esta es la seña! 👏 Toca el video para pausarlo"
-            else "¡Mira las ${encontrados.size} señas, una tras otra! 👏"
-        )
+        if (dudoso) {
+            mostrarEstado("🔊 No se escuchó muy bien. Si no es la seña que querías, repite más cerca del celular", aviso = true)
+        } else {
+            mostrarEstado(
+                if (encontrados.size == 1) "¡Esta es la seña! 👏 Toca el video para pausarlo"
+                else "¡Mira las ${encontrados.size} señas, una tras otra! 👏"
+            )
+        }
         armarFichas()
         reproducir(0)
+    }
+
+    /** Hubo ruido y no se entendió: se pide repetir. */
+    private fun avisarRuido() {
+        mostrarAyuda("🔊", "Repite, no se escuchó muy bien")
+        mostrarEstado("Repite, no se escuchó muy bien 🔊 Habla más cerca del celular o busca un lugar con menos ruido", aviso = true)
     }
 
     /** Una ficha por palabra encontrada (solo si fueron varias). */
@@ -284,8 +315,12 @@ class VozFragment : Fragment() {
         if (activo) mostrarEstado("Escuchando… ¡habla ahora! 👂")
     }
 
-    private fun mostrarEstado(texto: String) {
+    /** @param aviso se pinta en coral para que se note (ruido, no se escuchó bien) */
+    private fun mostrarEstado(texto: String, aviso: Boolean = false) {
         binding.textoEstado.text = texto
+        binding.textoEstado.setTextColor(
+            ContextCompat.getColor(requireContext(), if (aviso) R.color.coral_dark else R.color.ink)
+        )
     }
 
     /** Antes de escuchar de nuevo: se detiene el video anterior y se borra lo que se mostraba. */

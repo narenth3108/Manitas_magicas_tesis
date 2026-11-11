@@ -52,6 +52,24 @@ class BuscadorPalabrasTest {
     }
 
     @Test
+    fun se_muestra_la_frase_de_la_que_salio_la_palabra_y_no_otra() {
+        // El niño dice «uno»: si la primera opción del reconocedor es «21» (que no está en el diccionario)
+        // y la segunda es «1», la pantalla debe decir «1», no «21»
+        val b = BuscadorPalabras.buscarConFrase(listOf("21", "1", "uno"))
+        assertEquals("1", b.frase)
+        assertEquals(listOf("1"), b.resultados.map { it.palabra })
+    }
+
+    @Test
+    fun si_lo_escuchado_es_la_misma_palabra_no_se_repite_en_pantalla() {
+        val uno = BuscadorPalabras.buscar(listOf("uno"))
+        assertTrue(BuscadorPalabras.esLaMismaPalabra("uno", uno))
+        assertTrue(BuscadorPalabras.esLaMismaPalabra("1", uno))
+        val perro = BuscadorPalabras.buscar(listOf("un perro"))
+        assertTrue(!BuscadorPalabras.esLaMismaPalabra("un perro", perro))
+    }
+
+    @Test
     fun las_letras_sueltas_no_se_buscan_por_voz() {
         assertTrue(palabras("a").isEmpty())
         assertTrue(palabras("be").isEmpty())

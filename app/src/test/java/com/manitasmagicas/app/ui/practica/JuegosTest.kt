@@ -109,6 +109,30 @@ class JuegosTest {
     }
 
     @Test
+    fun en_una_partida_no_se_repite_ninguna_sena() {
+        // Pareja (videos como opciones), ¿Qué seña es? y la carrera: si el banco alcanza, todas las señas
+        // que se ven en la partida (respuestas y opciones) son distintas
+        for (etapa in Etapa.TODAS.filter { it.juego == Juego.PAREJA || it.juego == Juego.QUE_SENA || it.juego == Juego.CARRERA }) {
+            val config = Configuracion.de(etapa)
+            for (semilla in 1..30) {
+                val preguntas = GeneradorPreguntas.paraEtapa(etapa, emptySet(), azar(semilla))
+                val vistas = preguntas.flatMap { it.opciones }
+                assertEquals("Se repite una seña en $etapa: $vistas", config.rondas * config.opciones, vistas.toSet().size)
+            }
+        }
+    }
+
+    @Test
+    fun el_primer_nivel_nunca_repite_video_aunque_el_nino_ya_sepa_algunas_senas() {
+        val etapa = Etapa(Juego.PAREJA, Dificultad.FACIL)
+        val aprendidas = BancoPalabras.conImagen(Dificultad.FACIL).take(4).toSet()
+        for (semilla in 1..50) {
+            val vistas = GeneradorPreguntas.paraEtapa(etapa, aprendidas, azar(semilla)).flatMap { it.opciones }
+            assertEquals(vistas.size, vistas.toSet().size)
+        }
+    }
+
+    @Test
     fun las_emociones_pueden_repetirse_pero_nunca_dos_veces_seguidas() {
         for (semilla in 1..50) {
             val objetivos = GeneradorPreguntas.paraEtapa(Etapa(Juego.EMOCIONES, Dificultad.DIFICIL), emptySet(), azar(semilla)).map { it.objetivo }

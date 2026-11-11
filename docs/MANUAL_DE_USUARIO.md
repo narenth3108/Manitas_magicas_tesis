@@ -127,6 +127,8 @@ En el mapa hay **5 juegos**, cada uno con los niveles **🌱 Fácil, Medio y Dif
 - Con al menos una estrella en un nivel se abre la siguiente dificultad de ese juego.
 - Con al menos una estrella en el **Fácil** de un juego se abre el **Fácil** del juego siguiente.
 
+En cada partida las señas **no se repiten**: cada pregunta trae videos que no habían salido antes.
+
 Para salir de un juego toca la **✕** de arriba a la izquierda.
 
 ---
@@ -146,6 +148,8 @@ Para salir de un juego toca la **✕** de arriba a la izquierda.
 4. **📖 Ver más de esta seña** abre la palabra en el Diccionario.
 
 > 💡 Habla claro y cerca del celular. La app entiende palabras como las dice un niño: «doctor» muestra *Médico*, «mochila» muestra *Maleta* y «no entiendo» muestra *No entender*.
+>
+> 🔊 Si hay ruido alrededor, la app avisa **«Repite, no se escuchó muy bien»**. Acércate al celular o busca un lugar más silencioso y vuelve a tocar el micrófono.
 
 ---
 
@@ -184,6 +188,7 @@ Para salir de un juego toca la **✕** de arriba a la izquierda.
 |---|---|
 | **Voz a seña dice que no hay internet** | El reconocedor de voz de Android necesita internet. Conéctate a wifi o datos, o descarga el paquete de voz en español en la configuración del celular. |
 | **«No te entendí»** o no encuentra la palabra | Habla más despacio y cerca del micrófono. Revisa que la palabra esté en el [vocabulario](VOCABULARIO.md). |
+| **«Repite, no se escuchó muy bien 🔊»** | Hay ruido alrededor o la voz se oyó muy bajito. Acércate al celular, habla un poco más fuerte o busca un lugar con menos ruido. |
 | **«Este celular no tiene reconocimiento de voz»** | Instala o actualiza la aplicación **Google** y sus servicios de voz. |
 | **No aparece el esqueleto sobre la mano** | Revisa el permiso de la cámara, mejora la luz y muestra la mano completa, sin cortarla. |
 | **La cámara confunde una seña** | Revisa que esté elegido el modo correcto (🔤 Letras, 🔢 Números o 🗣️ Palabras), mira otra vez el video de la seña en el Diccionario y hazla de frente, con la mano completa. En Letras y Números, mantenla quieta. |
