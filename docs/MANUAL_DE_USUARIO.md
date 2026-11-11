@@ -154,7 +154,7 @@ Para salir de un juego toca la **✕** de arriba a la izquierda.
 <img src="img/capturas/14_sena_a_texto.png" width="200" align="right" alt="Seña a texto"/>
 
 1. Toca **Cámara** en la barra inferior. La primera vez, acepta el permiso de la **cámara**.
-2. Arriba de la cámara elige qué vas a mostrar: **🔤 Letras** o **🔢 Números**.
+2. Arriba de la cámara elige qué vas a mostrar: **🔤 Letras**, **🔢 Números** o **🗣️ Palabras**.
 3. Pon la mano frente a la cámara, con buena luz y la palma hacia el celular. Sobre la mano aparece un «esqueleto» con 21 puntos: eso significa que la app la está viendo.
 4. **Mantén la seña quieta cerca de un segundo**. La barra verde se llena y la seña se escribe en la frase de abajo. Las letras seguidas se juntan: H-O-L-A se escribe «HOLA».
 5. **⌫** borra la última seña, **🗑** borra toda la frase y **🔄** cambia entre la cámara frontal y la trasera.
@@ -163,8 +163,16 @@ Para salir de un juego toca la **✕** de arriba a la izquierda.
 |---|---|
 | 🔤 Letras | 22 letras del alfabeto manual: A B C D E F G H I K L M N O P Q R T U V W Y |
 | 🔢 Números | Del 0 al 10 |
+| 🗣️ Palabras | Las 133 palabras y expresiones del Diccionario (Mamá, Hola, Gracias, Perro, Rojo…) |
 
-> ⚠️ **Importante:** las letras **J, Ñ, S, X y Z** se hacen con movimiento y todavía no se reconocen. Los modelos se entrenaron con los videos de las señas de la app (una sola persona), por eso aparece la etiqueta **«🧪 Sin validar»**: con otras manos pueden equivocarse más. Haz la seña igual que en el video del Diccionario.
+**Cómo usar el modo 🗣️ Palabras.** Las palabras llevan movimiento, así que aquí no hay que quedarse quieto:
+
+1. Ubícate de manera que se vean **tu cara y tus manos** (como en los videos del Diccionario: de la cintura hacia arriba).
+2. **Sube las manos y haz la seña completa.** Mientras la haces aparece «👀 Te estoy viendo…».
+3. **Cuando termines, baja las manos** (que salgan de la cámara). La app dice qué palabra es, con su dibujo, y la escribe en la frase. Las palabras se separan con espacios: «Hola Mamá».
+4. Si la app no está segura, muestra «🤔 No estoy seguro» y las tres palabras más parecidas («¿Era …?»). Repite la seña un poco más despacio y de frente.
+
+> ⚠️ **Importante:** las letras **J, Ñ, S, X y Z** se hacen con movimiento y todavía no se reconocen en el modo Letras. Los modelos se entrenaron con los videos de las señas de la app (una sola persona), por eso aparece la etiqueta **«🧪 Sin validar»**: con otras manos pueden equivocarse más. Haz la seña igual que en el video del Diccionario.
 
 <br clear="right"/>
 
@@ -178,7 +186,9 @@ Para salir de un juego toca la **✕** de arriba a la izquierda.
 | **«No te entendí»** o no encuentra la palabra | Habla más despacio y cerca del micrófono. Revisa que la palabra esté en el [vocabulario](VOCABULARIO.md). |
 | **«Este celular no tiene reconocimiento de voz»** | Instala o actualiza la aplicación **Google** y sus servicios de voz. |
 | **No aparece el esqueleto sobre la mano** | Revisa el permiso de la cámara, mejora la luz y muestra la mano completa, sin cortarla. |
-| **La cámara confunde una seña** | Revisa que esté elegido el modo correcto (🔤 Letras o 🔢 Números), mira otra vez el video de la seña en el Diccionario y hazla de frente, con la mano completa y quieta. |
+| **La cámara confunde una seña** | Revisa que esté elegido el modo correcto (🔤 Letras, 🔢 Números o 🗣️ Palabras), mira otra vez el video de la seña en el Diccionario y hazla de frente, con la mano completa. En Letras y Números, mantenla quieta. |
+| **En Palabras dice «Que se vea tu cara 🙂»** | La app usa la cara para saber dónde se hace la seña. Aléjate un poco del celular para que se vean la cara y las manos, con buena luz. |
+| **En Palabras no aparece ninguna palabra** | La palabra se escribe cuando **bajas las manos**: al terminar la seña, bájalas hasta que salgan de la cámara. |
 | **Un juego aparece con candado 🔒** | Gana al menos una estrella en el nivel anterior (ver [sección 6](#6-práctica-y-memoria-los-juegos)). |
 | **Quiero empezar de cero** | En el celular: Configuración → Aplicaciones → Manitas Mágicas → Almacenamiento → **Borrar datos**. Se pierden el perfil y el progreso. |
 

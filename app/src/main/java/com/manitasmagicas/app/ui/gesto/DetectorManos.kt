@@ -11,28 +11,54 @@ import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
 
 /**
  * Envuelve a MediaPipe Hand Landmarker: recibe cuadros de la cámara y avisa dónde están
- * los 21 puntos de la mano (muñeca, nudillos, puntas de los dedos...).
+ * los 21 puntos de cada mano (muñeca, nudillos, puntas de los dedos...). Busca hasta DOS manos:
+ * las letras y los números usan una ([ResultadoManos.principal]); muchas palabras usan las dos.
  *
  * Funciona en modo LIVE_STREAM: se le entrega el cuadro con [detectar] y el resultado llega
- * después, en OTRO hilo, a [alResultado] (con null si en ese cuadro no hay mano).
+ * después, en OTRO hilo, a [alResultado] (con la lista vacía si en ese cuadro no hay manos).
  * El modelo (hand_landmarker.task) está en assets/gesto/ y lo descarga Gradle al compilar.
  *
  * Si falta el archivo del modelo o la librería nativa no carga, el constructor lanza una excepción.
  */
 class DetectorManos(
     context: Context,
-    private val alResultado: (ResultadoMano?) -> Unit,
+    private val alResultado: (ResultadoManos) -> Unit,
     private val alError: (String) -> Unit
 ) {
 
-    /** Los 21 puntos de UNA mano. x, y en 0..1 (proporción de la imagen); z con la misma escala que x. */
+    /**
+     * Los 21 puntos de UNA mano. x, y en 0..1 (proporción de la imagen); z con la misma escala que x.
+     * esDerecha: lo que dice MediaPipe sobre si es la mano derecha o la izquierda.
+     */
     class ResultadoMano(
         val x: FloatArray,
         val y: FloatArray,
         val z: FloatArray,
         val ancho: Int,
-        val alto: Int
-    )
+        val alto: Int,
+        val esDerecha: Boolean
+    ) {
+        /** Qué tan grande se ve la mano (muñeca → base del dedo medio, en píxeles). */
+        val tamano: Float
+            get() {
+                val dx = (x[9] - x[0]) * ancho
+                val dy = (y[9] - y[0]) * alto
+                return kotlin.math.sqrt(dx * dx + dy * dy)
+            }
+    }
+
+    /** Todas las manos de un cuadro (0, 1 o 2). */
+    class ResultadoManos(val manos: List<ResultadoMano>, val ancho: Int, val alto: Int) {
+        /** La mano que se ve más grande (la más cerca de la cámara): la que hace la letra o el número. */
+        val principal: ResultadoMano? get() = manos.maxByOrNull { it.tamano }
+
+        /** [izquierda, derecha], como las espera [CaracteristicasSecuencia]. */
+        fun porLado(): List<CaracteristicasSecuencia.Mano?> {
+            val izquierda = manos.firstOrNull { !it.esDerecha }
+            val derecha = manos.firstOrNull { it.esDerecha }
+            return listOf(izquierda, derecha).map { m -> m?.let { CaracteristicasSecuencia.Mano(it.x, it.y, it.z) } }
+        }
+    }
 
     @Volatile private var cerrado = false
     private var ultimoTiempoMs = -1L
@@ -47,7 +73,7 @@ class DetectorManos(
         val opciones = HandLandmarker.HandLandmarkerOptions.builder()
             .setBaseOptions(base)
             .setRunningMode(RunningMode.LIVE_STREAM)
-            .setNumHands(1)                       // una sola mano: una seña a la vez
+            .setNumHands(2)                       // dos manos: varias palabras se hacen con ambas
             .setMinHandDetectionConfidence(0.5f)
             .setMinHandPresenceConfidence(0.5f)
             .setMinTrackingConfidence(0.5f)
@@ -84,13 +110,18 @@ class DetectorManos(
         }
     }
 
-    private fun convertir(resultado: HandLandmarkerResult, ancho: Int, alto: Int): ResultadoMano? {
-        val mano = resultado.landmarks().firstOrNull() ?: return null
-        if (mano.size < CaracteristicasMano.PUNTOS) return null
-        val x = FloatArray(CaracteristicasMano.PUNTOS) { mano[it].x() }
-        val y = FloatArray(CaracteristicasMano.PUNTOS) { mano[it].y() }
-        val z = FloatArray(CaracteristicasMano.PUNTOS) { mano[it].z() }
-        return ResultadoMano(x, y, z, ancho, alto)
+    private fun convertir(resultado: HandLandmarkerResult, ancho: Int, alto: Int): ResultadoManos {
+        val manos = ArrayList<ResultadoMano>(2)
+        val lados = resultado.handedness()
+        for ((i, mano) in resultado.landmarks().withIndex()) {
+            if (mano.size < CaracteristicasMano.PUNTOS) continue
+            val esDerecha = lados.getOrNull(i)?.firstOrNull()?.categoryName() == "Right"
+            val x = FloatArray(CaracteristicasMano.PUNTOS) { mano[it].x() }
+            val y = FloatArray(CaracteristicasMano.PUNTOS) { mano[it].y() }
+            val z = FloatArray(CaracteristicasMano.PUNTOS) { mano[it].z() }
+            manos.add(ResultadoMano(x, y, z, ancho, alto, esDerecha))
+        }
+        return ResultadoManos(manos, ancho, alto)
     }
 
     companion object {

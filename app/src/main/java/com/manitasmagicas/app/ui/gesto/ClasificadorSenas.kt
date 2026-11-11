@@ -8,13 +8,15 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * El "cerebro" de Seña a texto: un modelo de TensorFlow Lite pequeño.
- * Recibe los 63 números de la mano (ver [CaracteristicasMano]) y devuelve una probabilidad
- * por cada seña que conoce.
+ * El "cerebro" de Seña a texto: un modelo de TensorFlow Lite pequeño, que se ejecuta con el
+ * intérprete de TensorFlow Lite para Java (org.tensorflow.lite.Interpreter) desde Kotlin.
+ * Recibe números que describen la mano y devuelve una probabilidad por cada seña que conoce.
  *
  * Hay un modelo por modo de la pantalla, cada uno en su carpeta de assets:
- *  - gesto/letras/   letras del alfabeto manual
- *  - gesto/numeros/  números del 0 al 10
+ *  - gesto/letras/    letras del alfabeto manual        entrada: 63 números de UN cuadro ([CaracteristicasMano])
+ *  - gesto/numeros/   números del 0 al 10               entrada: 63 números de UN cuadro
+ *  - gesto/palabras/  palabras del diccionario          entrada: la seña completa, 32 cuadros × 138 números
+ *                                                       ([CaracteristicasSecuencia])
  * En cada carpeta van tres archivos, que se generan con el script de entrenamiento
  * (carpeta entrenamiento_gesto/ del repositorio):
  *  - sena_clasificador.tflite : el modelo
@@ -27,7 +29,8 @@ import java.nio.ByteOrder
 class ClasificadorSenas private constructor(
     private val interprete: Interpreter,
     val etiquetas: List<Etiqueta>,
-    val info: InfoModelo
+    val info: InfoModelo,
+    formaEntrada: IntArray
 ) {
 
     data class Etiqueta(val clave: String, val textoPantalla: String, val textoFrase: String)
@@ -37,18 +40,37 @@ class ClasificadorSenas private constructor(
 
     class ErrorModelo(mensaje: String) : Exception(mensaje)
 
-    private val entrada = Array(1) { FloatArray(CaracteristicasMano.TAMANO) }
+    // Entrada [1, n] (un cuadro) o [1, pasos, n] (una secuencia de cuadros)
+    private val pasos = if (formaEntrada.size == 3) formaEntrada[1] else 1
+    private val porPaso = formaEntrada.last()
+    private val entradaCuadro = if (formaEntrada.size == 2) Array(1) { FloatArray(porPaso) } else null
+    private val entradaSecuencia = if (formaEntrada.size == 3) Array(1) { Array(pasos) { FloatArray(porPaso) } } else null
     private val salida = Array(1) { FloatArray(etiquetas.size) }
     private var cerrado = false
 
+    /** Cuántos números recibe [clasificar]. */
+    val tamanoEntrada: Int = pasos * porPaso
+
     val esModeloValidado: Boolean get() = info.estado == "validado"
 
-    /** @return una probabilidad por etiqueta, o null si el clasificador ya fue cerrado */
+    /**
+     * @param caracteristicas [tamanoEntrada] números (si el modelo es de secuencias, los cuadros van uno tras otro)
+     * @return una probabilidad por etiqueta, o null si el clasificador ya fue cerrado
+     */
     @Synchronized
     fun clasificar(caracteristicas: FloatArray): FloatArray? {
         if (cerrado) return null
-        System.arraycopy(caracteristicas, 0, entrada[0], 0, CaracteristicasMano.TAMANO)
-        interprete.run(entrada, salida)
+        require(caracteristicas.size == tamanoEntrada) {
+            "el modelo espera $tamanoEntrada números y llegaron ${caracteristicas.size}"
+        }
+        if (entradaSecuencia != null) {
+            val e = entradaSecuencia[0]
+            for (t in 0 until pasos) System.arraycopy(caracteristicas, t * porPaso, e[t], 0, porPaso)
+            interprete.run(entradaSecuencia, salida)
+        } else {
+            System.arraycopy(caracteristicas, 0, entradaCuadro!![0], 0, porPaso)
+            interprete.run(entradaCuadro, salida)
+        }
         return salida[0].copyOf()
     }
 
@@ -62,15 +84,23 @@ class ClasificadorSenas private constructor(
     companion object {
         const val CARPETA_LETRAS = "gesto/letras"
         const val CARPETA_NUMEROS = "gesto/numeros"
+        const val CARPETA_PALABRAS = "gesto/palabras"
         private const val ARCHIVO_MODELO = "sena_clasificador.tflite"
         private const val ARCHIVO_ETIQUETAS = "etiquetas.txt"
         private const val ARCHIVO_INFO = "modelo_info.json"
 
         /**
-         * @param carpeta carpeta de assets con los tres archivos del modelo ([CARPETA_LETRAS] o [CARPETA_NUMEROS])
+         * @param carpeta carpeta de assets con los tres archivos del modelo
+         *                ([CARPETA_LETRAS], [CARPETA_NUMEROS] o [CARPETA_PALABRAS])
+         * @param tamanoEsperado cuántos números debe recibir el modelo (63 para letras y números,
+         *                [CaracteristicasSecuencia.TAMANO_ENTRADA] para palabras)
          * @throws ErrorModelo con un mensaje claro si falta algún archivo o no encajan entre sí
          */
-        fun cargar(context: Context, carpeta: String): ClasificadorSenas {
+        fun cargar(
+            context: Context,
+            carpeta: String,
+            tamanoEsperado: Int = CaracteristicasMano.TAMANO
+        ): ClasificadorSenas {
             val assets = context.applicationContext.assets
 
             val bytesModelo = try {
@@ -119,15 +149,16 @@ class ClasificadorSenas private constructor(
 
             val formaEntrada = interprete.getInputTensor(0).shape()
             val formaSalida = interprete.getOutputTensor(0).shape()
-            if (formaEntrada.last() != CaracteristicasMano.TAMANO || formaSalida.last() != etiquetas.size) {
+            val tamano = formaEntrada.drop(1).fold(1) { a, b -> a * b }
+            if (formaEntrada.size !in 2..3 || tamano != tamanoEsperado || formaSalida.last() != etiquetas.size) {
                 interprete.close()
                 throw ErrorModelo(
                     "El modelo no encaja con las etiquetas: entrada ${formaEntrada.toList()} " +
-                        "(se esperaba ${CaracteristicasMano.TAMANO}), salida ${formaSalida.toList()} " +
+                        "(se esperaban $tamanoEsperado números), salida ${formaSalida.toList()} " +
                         "(hay ${etiquetas.size} etiquetas)"
                 )
             }
-            return ClasificadorSenas(interprete, etiquetas, info)
+            return ClasificadorSenas(interprete, etiquetas, info, formaEntrada)
         }
     }
 }

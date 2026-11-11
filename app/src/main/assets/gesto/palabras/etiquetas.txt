@@ -1,0 +1,133 @@
+Mamá|Mamá|Mamá
+Papá|Papá|Papá
+Abuela|Abuela|Abuela
+Abuelo|Abuelo|Abuelo
+Hermano|Hermano|Hermano
+Hermana|Hermana|Hermana
+Tío|Tío|Tío
+Tía|Tía|Tía
+Primo|Primo|Primo
+Prima|Prima|Prima
+Feliz|Feliz|Feliz
+Triste|Triste|Triste
+Enojado|Enojado|Enojado
+Asustado|Asustado|Asustado
+Cansado|Cansado|Cansado
+Hambre|Hambre|Hambre
+Sed|Sed|Sed
+Comer|Comer|Comer
+Beber agua|Beber agua|Beber agua
+Dormir|Dormir|Dormir
+Baño|Baño|Baño
+Frío|Frío|Frío
+Calor|Calor|Calor
+Hola|Hola|Hola
+Adiós|Adiós|Adiós
+Buenos días|Buenos días|Buenos días
+Buenas tardes|Buenas tardes|Buenas tardes
+Buenas noches|Buenas noches|Buenas noches
+Gracias|Gracias|Gracias
+Por favor|Por favor|Por favor
+Sí|Sí|Sí
+No|No|No
+Lo siento|Lo siento|Lo siento
+No entender|No entender|No entender
+Repetir|Repetir|Repetir
+Despacio|Despacio|Despacio
+Explicar|Explicar|Explicar
+Ayudar|Ayudar|Ayudar
+Respetar|Respetar|Respetar
+Trabajar en grupo|Trabajar en grupo|Trabajar en grupo
+Participar|Participar|Participar
+Colegio|Colegio|Colegio
+Salón de clase|Salón de clase|Salón de clase
+Biblioteca|Biblioteca|Biblioteca
+Patio|Patio|Patio
+Cafetería|Cafetería|Cafetería
+Cuaderno|Cuaderno|Cuaderno
+Libro|Libro|Libro
+Lápiz|Lápiz|Lápiz
+Borrador|Borrador|Borrador
+Colores|Colores|Colores
+Regla|Regla|Regla
+Tijeras|Tijeras|Tijeras
+Pegante|Pegante|Pegante
+Maleta|Maleta|Maleta
+Cartuchera|Cartuchera|Cartuchera
+Compañero|Compañero|Compañero
+Clase|Clase|Clase
+Examen|Examen|Examen
+Restaurante|Restaurante|Restaurante
+Casa|Casa|Casa
+Sala|Sala|Sala
+Cocina|Cocina|Cocina
+Estufa|Estufa|Estufa
+Comedor|Comedor|Comedor
+Habitación|Habitación|Habitación
+Cama|Cama|Cama
+Mesa|Mesa|Mesa
+Silla|Silla|Silla
+Puerta|Puerta|Puerta
+Ventana|Ventana|Ventana
+Televisor|Televisor|Televisor
+Nevera|Nevera|Nevera
+Plato|Plato|Plato
+Vaso|Vaso|Vaso
+Cuchara|Cuchara|Cuchara
+Cepillar los dientes|Cepillar los dientes|Cepillar los dientes
+Jabón|Jabón|Jabón
+Toalla|Toalla|Toalla
+Bañarse|Bañarse|Bañarse
+Vestirse|Vestirse|Vestirse
+Desvestirse|Desvestirse|Desvestirse
+Jugar|Jugar|Jugar
+Guardar juguetes|Guardar juguetes|Guardar juguetes
+Limpiar|Limpiar|Limpiar
+Abrir|Abrir|Abrir
+Cerrar|Cerrar|Cerrar
+Sentarse|Sentarse|Sentarse
+Cabeza|Cabeza|Cabeza
+Cabello|Cabello|Cabello
+Cara|Cara|Cara
+Ojos|Ojos|Ojos
+Oreja|Oreja|Oreja
+Nariz|Nariz|Nariz
+Boca|Boca|Boca
+Diente|Diente|Diente
+Cuello|Cuello|Cuello
+Hombros|Hombros|Hombros
+Brazo|Brazo|Brazo
+Manos|Manos|Manos
+Dedo|Dedo|Dedo
+Espalda|Espalda|Espalda
+Pierna|Pierna|Pierna
+Médico|Médico|Médico
+Enfermera|Enfermera|Enfermera
+Me duele la cabeza|Me duele la cabeza|Me duele la cabeza
+Me duele el estómago|Me duele el estómago|Me duele el estómago
+Peligro|Peligro|Peligro
+Llamar|Llamar|Llamar
+Llamar a mamá|Llamar a mamá|Llamar a mamá
+Llamar al profesor|Llamar al profesor|Llamar al profesor
+Llamar al médico|Llamar al médico|Llamar al médico
+Alto|Alto|Alto
+Cuidar|Cuidar|Cuidar
+Hospital|Hospital|Hospital
+Correr|Correr|Correr
+Saltar|Saltar|Saltar
+Leer|Leer|Leer
+Escribir|Escribir|Escribir
+Esperar|Esperar|Esperar
+Perro|Perro|Perro
+Gato|Gato|Gato
+Mico|Mico|Mico
+Caballo|Caballo|Caballo
+Pez|Pez|Pez
+Vaca|Vaca|Vaca
+Rojo|Rojo|Rojo
+Azul|Azul|Azul
+Verde|Verde|Verde
+Amarillo|Amarillo|Amarillo
+Naranja|Naranja|Naranja
+Negro|Negro|Negro
+Blanco|Blanco|Blanco

@@ -45,7 +45,7 @@ Manitas Mágicas busca reducir las barreras de comunicación entre los niños co
 | 📖 **Diccionario** | 171 señas en video organizadas en 20 temas: temas → palabras → video de la seña (se ve una vez; el botón «Repetir seña» la muestra otra vez). Funciona sin internet. |
 | 🧩 **Práctica y memoria** | 5 juegos con 3 niveles de dificultad cada uno (15 niveles), estrellas y desbloqueo progresivo. |
 | 🎤 **Voz → seña** | El adulto dice una palabra o una frase corta y la app muestra el video de cada seña, en el orden en que se dijeron. |
-| ✋ **Seña → texto** | La cámara detecta la mano con MediaPipe (21 puntos) y un clasificador de TensorFlow Lite la convierte en texto. Tiene dos modos: **letras** (22 letras del alfabeto manual) y **números** (0 a 10). |
+| ✋ **Seña → texto** | La cámara detecta las manos con MediaPipe (21 puntos por mano) y un modelo de TensorFlow Lite convierte la seña en texto. Tiene tres modos: **letras** (22 letras del alfabeto manual), **números** (0 a 10) y **palabras** (las 133 palabras del diccionario, con movimiento y con una o dos manos). |
 
 ## 🖼️ Capturas
 
@@ -83,10 +83,10 @@ Cada juego tiene los niveles **Fácil, Medio y Difícil**. Terminar un nivel da 
 | AndroidX Navigation | 2.7.7 | Una sola actividad con 12 pantallas (fragmentos) |
 | Room (SQLite) | 2.6.1 | Perfil, palabras aprendidas, progreso en los juegos y estado de los videos |
 | CameraX | 1.3.4 | Cámara del módulo seña → texto |
-| MediaPipe Tasks Vision | 0.10.29 | Detección de los 21 puntos de la mano |
-| TensorFlow Lite | 2.16.1 | Clasificadores de letras y números (perceptrón multicapa) en el celular |
+| MediaPipe Tasks Vision | 0.10.29 | Detección de los 21 puntos de cada mano y de la cara |
+| TensorFlow Lite | 2.16.1 | Modelos de letras y números (perceptrón multicapa) y de palabras (red convolucional sobre la secuencia de cuadros), ejecutados con el intérprete de TensorFlow Lite para Java desde Kotlin |
 | SpeechRecognizer de Android | — | Reconocimiento de voz en español de Colombia |
-| JUnit | 4.13.2 | 66 pruebas unitarias |
+| JUnit | 4.13.2 | 78 pruebas unitarias |
 | Python + TensorFlow + MediaPipe | 3.10+ · ≥ 2.16 · ≥ 0.10.29 | Muestras desde los videos y entrenamiento ([`entrenamiento_gesto`](entrenamiento_gesto)) |
 
 ## 🏗️ Arquitectura
@@ -116,8 +116,8 @@ Manitas_magicas_tesis/
 │       │   │       ├── sesion/          SesionViewModel
 │       │   │       └── db/              Base de datos Room (versión 4)
 │       │   ├── res/raw/                 171 videos de las señas (sena_*.mp4)
-│       │   └── assets/gesto/            Modelo de MediaPipe y los clasificadores de letras/ y numeros/
-│       └── test/                        66 pruebas unitarias (JUnit)
+│       │   └── assets/gesto/            Modelos de MediaPipe (manos y cara) y los clasificadores letras/, numeros/ y palabras/
+│       └── test/                        78 pruebas unitarias (JUnit)
 ├── entrenamiento_gesto/                 Scripts de Python: muestras desde los videos y entrenamiento
 ├── docs/                                Manuales, vocabulario, capturas y diagramas
 ├── build.gradle.kts · settings.gradle.kts · gradle.properties
@@ -143,7 +143,8 @@ Para generar el instalador: **Build → Build App Bundle(s) / APK(s) → Build A
 - ✅ Videos de las señas validados el 22 de julio de 2026 por la docente Ixchel Natali Ulcue Cardona, especialista en educación.
 - ✅ Cadena completa de seña → texto (cámara, MediaPipe, clasificador y estabilización) probada en un celular real.
 - ✅ Seña → texto reconoce **22 letras** del alfabeto manual y los **números del 0 al 10** con dos clasificadores entrenados a partir de los videos de las señas de la app (ver [`entrenamiento_gesto`](entrenamiento_gesto/README.md)).
-- 🧪 Esos clasificadores salieron de una sola persona y una toma por seña: la app los marca «Sin validar» hasta probarlos con otras personas. Las letras con movimiento (J, Ñ, S, X, Z) y las palabras quedan como trabajo futuro.
+- ✅ Seña → texto reconoce las **133 palabras del diccionario** con un modelo de secuencias que mira la seña completa: las dos manos y dónde están respecto a la cara, desde que aparecen hasta que se bajan.
+- 🧪 Los tres modelos salieron de una sola persona y una toma por seña: la app los marca «Sin validar» hasta probarlos con otras personas. Las letras con movimiento (J, Ñ, S, X, Z) quedan como trabajo futuro.
 - 📝 La aplicación se valida mediante juicio de expertos en LSC, educación inclusiva e ingeniería de software (23 ítems Likert en seis dimensiones, coeficiente V de Aiken).
 
 ## 🙌 Créditos

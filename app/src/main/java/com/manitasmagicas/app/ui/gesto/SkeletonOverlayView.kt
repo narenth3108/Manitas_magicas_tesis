@@ -9,8 +9,8 @@ import android.view.View
 import kotlin.math.max
 
 /**
- * Dibuja el "esqueleto" de la mano (huesitos y articulaciones) encima de la cámara,
- * para que el niño vea que la app sí lo está viendo.
+ * Dibuja el "esqueleto" de las manos (huesitos y articulaciones) encima de la cámara,
+ * para que el niño vea que la app sí lo está viendo. Puede dibujar una o dos manos.
  *
  * Los puntos llegan en coordenadas de la imagen analizada (ya girada y, en la cámara frontal,
  * en espejo, igual que lo que muestra la vista previa). La vista previa usa FILL_CENTER
@@ -23,7 +23,7 @@ class SkeletonOverlayView @JvmOverloads constructor(
 
     private class Mano(val x: FloatArray, val y: FloatArray, val ancho: Int, val alto: Int)
 
-    @Volatile private var mano: Mano? = null
+    @Volatile private var manos: List<Mano> = emptyList()
 
     private val densidad = resources.displayMetrics.density
 
@@ -41,15 +41,18 @@ class SkeletonOverlayView @JvmOverloads constructor(
         style = Paint.Style.FILL
     }
 
-    /** Se puede llamar desde cualquier hilo. null = borrar el dibujo. */
-    fun mostrar(resultado: DetectorManos.ResultadoMano?) {
-        mano = resultado?.let { Mano(it.x, it.y, it.ancho, it.alto) }
+    /** Se puede llamar desde cualquier hilo. null o lista vacía = borrar el dibujo. */
+    fun mostrar(resultado: List<DetectorManos.ResultadoMano>?) {
+        manos = resultado.orEmpty().map { Mano(it.x, it.y, it.ancho, it.alto) }
         postInvalidate()
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val m = mano ?: return
+        for (m in manos) dibujar(canvas, m)
+    }
+
+    private fun dibujar(canvas: Canvas, m: Mano) {
         if (m.ancho <= 0 || m.alto <= 0 || width == 0 || height == 0) return
 
         // Misma cuenta que PreviewView.ScaleType.FILL_CENTER

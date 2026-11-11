@@ -1,0 +1,47 @@
+Modelo de PALABRAS (Seña a texto) — entrenado con los videos de la app
+Fecha: 2026-11-11   |   TensorFlow 2.16.2
+
+Palabras: 133   |   Entrada: 32 cuadros × 138 números
+Entrenamiento: 34580 secuencias (260 variaciones por palabra)
+Tamaño del .tflite: 1973.1 kB
+
+Seña original (sin variaciones):  100.0 %   top 3: 100.0 %
+Validación (otras variaciones):   100.0 %   top 3: 100.0 %
+Prueba de estrés (variaciones más fuertes que las del entrenamiento):
+                                   99.6 %   top 3: 100.0 %
+Diferencia Keras ↔ TFLite: 1.19e-07
+
+OJO: todo sale de UN video por palabra (una persona). Estos números dicen que el modelo
+aprendió las señas de los videos; con otras personas (y con niños) hay que medirlo en el celular.
+
+Palabras con menos aciertos en la prueba de estrés:
+  Pegante                     93.3 %
+  Llamar a mamá               93.3 %
+  Amarillo                    93.3 %
+  Adiós                       96.7 %
+  Gracias                     96.7 %
+  Salón de clase              96.7 %
+  Regla                       96.7 %
+  Vaso                        96.7 %
+  Cara                        96.7 %
+  Ojos                        96.7 %
+  Boca                        96.7 %
+  Espalda                     96.7 %
+  Llamar al médico            96.7 %
+  Mamá                       100.0 %
+  Papá                       100.0 %
+
+Confusiones más frecuentes en la prueba de estrés (real → dijo el modelo, veces):
+  Pegante                    → Amarillo                   2
+  Llamar a mamá              → Mamá                       2
+  Amarillo                   → Pegante                    2
+  Adiós                      → Amarillo                   1
+  Gracias                    → Sed                        1
+  Salón de clase             → Sala                       1
+  Regla                      → Brazo                      1
+  Vaso                       → Participar                 1
+  Cara                       → Nariz                      1
+  Ojos                       → Papá                       1
+  Boca                       → Papá                       1
+  Espalda                    → Oreja                      1
+  Llamar al médico           → Triste                     1

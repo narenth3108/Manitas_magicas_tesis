@@ -58,6 +58,16 @@
     <string name="gesto_chip_sin_validar">🧪 Sin validar</string>
     <string name="gesto_modo_letras">🔤 Letras</string>
     <string name="gesto_modo_numeros">🔢 Números</string>
+    <string name="gesto_modo_palabras">🗣️ Palabras</string>
+    <string name="gesto_subtitulo_palabras">Haz la seña completa frente a la cámara y luego baja las manos 👇 Que se vea tu cara.</string>
+    <string name="gesto_palabras_haz_sena">Haz una seña 🙌</string>
+    <string name="gesto_palabras_viendo">👀 Te estoy viendo…</string>
+    <string name="gesto_palabras_baja_manos">Cuando termines, baja las manos</string>
+    <string name="gesto_palabras_muestra_cara">Que se vea tu cara 🙂</string>
+    <string name="gesto_palabras_era">¿Era %1$s?</string>
+    <string name="gesto_palabras_o_era">¿o era %1$s?</string>
+    <string name="gesto_error_cara">No se pudo iniciar el detector de cara 😕</string>
+    <string name="gesto_recolector_solo_estaticas">El modo recolección es para letras y números</string>
     <string name="gesto_voltear">Cambiar de cámara</string>
     <string name="gesto_borrar_ultima">Borrar la última seña</string>
     <string name="gesto_limpiar_todo">Borrar todo</string>

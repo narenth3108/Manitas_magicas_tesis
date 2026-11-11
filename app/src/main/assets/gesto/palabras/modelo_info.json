@@ -1,0 +1,14 @@
+{
+  "estado": "sin_validar",
+  "descripcion": "Palabras del diccionario. Entrenado con los videos de la app (una persona, una toma por palabra): sin probar todavía con otras personas.",
+  "tipo": "secuencia",
+  "pasos": 32,
+  "tamano_cuadro": 138,
+  "senas": 133,
+  "fuente": "videos de las señas de la app (res/raw)",
+  "precision_original": 1.0,
+  "precision_validacion": 1.0,
+  "precision_estres": 0.996,
+  "precision_estres_top3": 1.0,
+  "fecha": "2026-11-11"
+}
