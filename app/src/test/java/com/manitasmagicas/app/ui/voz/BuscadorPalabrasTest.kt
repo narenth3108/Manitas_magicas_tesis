@@ -84,6 +84,8 @@ class BuscadorPalabrasTest {
         assertEquals(listOf("Maleta"), palabras("mi mochila"))
         assertEquals(listOf("Repetir"), palabras("repita"))
         assertEquals(listOf("10"), palabras("diez"))
+        assertEquals(listOf("Asustado"), palabras("tengo miedo"))
+        assertEquals(listOf("Hambre"), palabras("tengo hambre"))
     }
 
     @Test

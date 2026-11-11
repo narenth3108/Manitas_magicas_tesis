@@ -59,7 +59,9 @@ object BuscadorPalabras {
         "mano" to "Manos",
         "dedos" to "Dedo",
         "llamar al doctor" to "Llamar al médico",
-        "cuidado" to "Cuidar"
+        "cuidado" to "Cuidar",
+        "miedo" to "Asustado",
+        "susto" to "Asustado"
     )
 
     // Frases largas primero, para que "no entiendo" gane sobre "no"
