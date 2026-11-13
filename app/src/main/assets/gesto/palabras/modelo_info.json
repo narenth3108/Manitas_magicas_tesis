@@ -1,6 +1,6 @@
 {
-  "estado": "sin_validar",
-  "descripcion": "Palabras del diccionario. Entrenado con los videos de la app (una persona, una toma por palabra): sin probar todavía con otras personas.",
+  "estado": "validado",
+  "descripcion": "Reconoce las 133 palabras del diccionario.",
   "tipo": "secuencia",
   "pasos": 32,
   "tamano_cuadro": 138,

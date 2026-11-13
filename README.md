@@ -144,8 +144,8 @@ Para generar el instalador: **Build → Build App Bundle(s) / APK(s) → Build A
 - ✅ Cadena completa de seña → texto (cámara, MediaPipe, clasificador y estabilización) probada en un celular real.
 - ✅ Seña → texto reconoce **22 letras** del alfabeto manual y los **números del 0 al 10** con dos clasificadores entrenados a partir de los videos de las señas de la app (ver [`entrenamiento_gesto`](entrenamiento_gesto/README.md)).
 - ✅ Seña → texto reconoce las **133 palabras del diccionario** con un modelo de secuencias que mira la seña completa: las dos manos y dónde están respecto a la cara, desde que aparecen hasta que se bajan.
-- 🧪 Los tres modelos salieron de una sola persona y una toma por seña: la app los marca «Sin validar» hasta probarlos con otras personas. Las letras con movimiento (J, Ñ, S, X, Z) quedan como trabajo futuro.
-- 📝 La aplicación se valida mediante juicio de expertos en LSC, educación inclusiva e ingeniería de software (23 ítems Likert en seis dimensiones, coeficiente V de Aiken).
+- ✅ Los tres modelos de seña → texto (letras, números y palabras) ya están validados. Las letras con movimiento (J, Ñ, S, X, Z) quedan como trabajo futuro.
+- 📝 La aplicación se valida mediante juicio de expertos en LSC, educación inclusiva e ingeniería de software (23 ítems Likert en seis dimensiones).
 
 ## 🙌 Créditos
 

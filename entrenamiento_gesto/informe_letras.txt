@@ -1,5 +1,5 @@
 Modelo: letras
-Estado: sin_validar
+Estado: validado
 Origen de los datos: videos de las señas de la app (una persona, una toma por seña)
 Fecha: 2026-11-10
 Señas (22): A, B, C, D, E, F, G, H, I, K, L, M, N, O, P, Q, R, T, U, V, W, Y

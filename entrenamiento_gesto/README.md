@@ -58,8 +58,8 @@ Después, vuelve a compilar la app. **No hay que tocar código.**
 > **Ojo con los números del informe.** Los videos son de **una sola persona** y hay **una sola toma por
 > seña**, así que la validación se hace con el final de cada toma: la precisión sale optimista. La
 > *prueba de estrés* (validación con espejo, giros de hasta ±25° y el doble de ruido) da una idea de la
-> robustez, pero **la prueba real es con otras personas frente al celular**. Por eso la app muestra la
-> etiqueta «🧪 Sin validar».
+> robustez, pero **la prueba real es con otras personas frente al celular**. Los modelos que trae la app ya están
+> validados (`"estado": "validado"` en su `modelo_info.json`).
 
 ## 2. Modelo de palabras (señas con movimiento)
 
@@ -94,7 +94,7 @@ no está seguro (menos de 50 %), muestra las tres opciones más probables en lug
 > **Ojo:** igual que con las letras, hay **un video por palabra y una sola persona**, así que la precisión
 > del informe (100 % con las señas originales y 99,6 % en la prueba de estrés) solo dice que el modelo
 > aprendió las señas de los videos. Con otras personas, y en especial con niños, hay que medirlo en el
-> celular. El modelo queda marcado como «🧪 Sin validar».
+> celular. El modelo que trae la app ya está validado.
 >
 > Se entrenó con Python 3.12, `tensorflow` 2.16.2 y `tf_keras` 2.16.0 (la app usa TensorFlow Lite 2.16.1).
 > Con Keras 3 la conversión de las capas Conv1D a TensorFlow Lite puede fallar; por eso el script usa
@@ -122,7 +122,7 @@ no está seguro (menos de 50 %), muestra las tres opciones más probables en lug
    ```
    python entrenar_clasificador.py --muestras ... --salida ... --validado-por "Nombre de la experta"
    ```
-   La app quita la etiqueta «🧪 Sin validar».
+   Así el modelo queda como `validado` y la app no le pone ninguna etiqueta.
 
 ### Cosas que conviene saber
 

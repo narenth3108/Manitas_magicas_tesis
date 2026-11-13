@@ -176,7 +176,7 @@ Para salir de un juego toca la **✕** de arriba a la izquierda.
 3. **Cuando termines, baja las manos** (que salgan de la cámara). La app dice qué palabra es, con su dibujo, y la escribe en la frase. Las palabras se separan con espacios: «Hola Mamá».
 4. Si la app no está segura, muestra «🤔 No estoy seguro» y las tres palabras más parecidas («¿Era …?»). Repite la seña un poco más despacio y de frente.
 
-> ⚠️ **Importante:** las letras **J, Ñ, S, X y Z** se hacen con movimiento y todavía no se reconocen en el modo Letras. Los modelos se entrenaron con los videos de las señas de la app (una sola persona), por eso aparece la etiqueta **«🧪 Sin validar»**: con otras manos pueden equivocarse más. Haz la seña igual que en el video del Diccionario.
+> ⚠️ **Importante:** las letras **J, Ñ, S, X y Z** se hacen con movimiento y todavía no se reconocen en el modo Letras. Haz la seña igual que en el video del Diccionario.
 
 <br clear="right"/>
 

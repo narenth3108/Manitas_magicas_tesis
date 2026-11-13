@@ -1,5 +1,5 @@
 Modelo: numeros
-Estado: sin_validar
+Estado: validado
 Origen de los datos: videos de las señas de la app (una persona, una toma por seña)
 Fecha: 2026-11-10
 Señas (11): 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10

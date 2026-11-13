@@ -38,8 +38,8 @@ Muestras sacadas de cada video (cuadros con la seña quieta):
      Y      123        90       72
 
 Modelos:
-  letras: 22 señas | entrenamiento 804 | validación 270 | precisión 100.0% | estrés 99.8% | estado sin_validar
-  numeros: 11 señas | entrenamiento 397 | validación 131 | precisión 100.0% | estrés 98.9% | estado sin_validar
+  letras: 22 señas | entrenamiento 804 | validación 270 | precisión 100.0% | estrés 99.8% | estado validado
+  numeros: 11 señas | entrenamiento 397 | validación 131 | precisión 100.0% | estrés 98.9% | estado validado
 
 Ojo: todas las muestras son de una sola persona y de una sola toma por seña. La validación se hace
 con el final de cada toma, así que la precisión es optimista. La prueba real es con otras

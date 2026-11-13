@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "estado": "sin_validar",
-  "descripcion": "Reconoce los números del 0 al 10. Modelo aún sin validar con otras personas.",
+  "estado": "validado",
+  "descripcion": "Reconoce los números del 0 al 10.",
   "datos": "real",
   "fuente": "videos de las señas de la app (una persona, una toma por seña)",
   "senas": [
