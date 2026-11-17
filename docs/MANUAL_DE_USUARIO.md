@@ -62,13 +62,14 @@
 
 > 💾 **El registro se hace una sola vez.** El perfil, las señas aprendidas y las estrellas quedan guardados en el celular: las siguientes veces que abras la aplicación entrarás directo a la pantalla de inicio.
 
-### Cambiar de usuario, crear otro o editar el perfil
+### Cambiar de usuario, crear otro, editar o eliminar un perfil
 
 En la pantalla de inicio, **toca el personaje** (arriba a la derecha). Se abre un panel pequeño con:
 
 - **✏️ Editar mi perfil:** cambiar el nombre, el apellido o el personaje. El avance no se pierde.
 - **Cambiar de usuario:** la lista de los demás niños registrados en el celular. Al tocar uno, la app muestra su nombre, su personaje y **su propio avance**.
 - **➕ Crear otro usuario:** registra a otro niño (por ejemplo, un hermano) sin borrar a nadie.
+- **🗑️ Eliminar:** «Eliminar mi perfil» borra al niño que está usando la app; el 🗑️ de cada fila borra a ese otro niño. La app pregunta antes de borrar, porque **se pierde todo su avance** y no se puede deshacer. Si se elimina el último perfil, la app vuelve a la bienvenida.
 
 ---
 

@@ -96,7 +96,7 @@ Paquete base: `app/src/main/java/com/manitasmagicas/app/`
 | `MainActivity.kt` | — | Actividad única y barra inferior. |
 | `ui/bienvenida` | `BienvenidaFragment` | Bienvenida con botón de información. Si ya hay un perfil guardado, salta directo a Inicio (acción `action_bienvenida_to_inicio`), así el registro solo se hace la primera vez. |
 | `ui/registro` | `RegistroWhoFragment`, `RegistroNombreFragment`, `RegistroAvatarFragment`, `FotoPerfil`, `RegistroViewModel` | Registro en tres pasos (nombre y apellido, personaje o foto). Las mismas pantallas sirven para editar el perfil (`RegistroViewModel.editandoId`). La foto se reduce a 320 × 320 y se guarda en la carpeta privada de la app. |
-| `ui/inicio` | `InicioFragment`, `MotivacionSenas`, `PanelPerfiles` | Saludo, avatar, tarjeta de señas aprendidas y metas. Al tocar el personaje, `PanelPerfiles` abre un panel inferior para editar el perfil, cambiar de usuario o crear otro. |
+| `ui/inicio` | `InicioFragment`, `MotivacionSenas`, `PanelPerfiles` | Saludo, avatar, tarjeta de señas aprendidas y metas. Al tocar el personaje, `PanelPerfiles` abre un panel inferior para editar el perfil, cambiar de usuario, crear otro o eliminar un perfil (con confirmación). |
 | `ui/diccionario` | `DiccionarioData`, `VideosSenas`, fragmentos de temas, palabras y detalle | 20 temas, 133 palabras más números, vocales y abecedario; relación palabra → video. |
 | `ui/practica` | `PracticaFragment`, `MapaJuegos`, `JuegoFragment`, `JuegoUi`, `Niveles`, `Partida*` | Mapa y cinco juegos; `Niveles.kt` contiene las reglas. En una partida no se repite ninguna seña (ni como respuesta ni como opción) mientras el banco de palabras alcance. |
 | `ui/voz` | `VozFragment`, `BuscadorPalabras`, `CalidadAudio`, `ResultadoVozAdapter` | Reconocimiento de voz, búsqueda de palabras y aviso de ruido. |
@@ -116,6 +116,8 @@ Paquete base: `app/src/main/java/com/manitasmagicas/app/`
 | `palabra_aprendida` | Cada palabra abierta en el diccionario: veces vista y última vez. Alimenta el contador de Inicio. |
 | `progreso_juego` | Por juego (1–5) y dificultad (1–3): mejores estrellas, mejor puntaje, partidas y última vez. Siempre se guarda el mejor resultado. |
 | `sena_video` | Archivo de cada video y su validación: estado (`prueba_tecnica`, `pendiente`, `validado`), quién validó, fecha y notas. Los 171 videos están como `validado`. |
+
+Para **eliminar** un perfil, `SesionViewModel.eliminarPerfil` borra en una sola transacción sus filas de `palabra_aprendida` y `progreso_juego` y el perfil, y luego su foto; si era el activo, pasa a serlo el de `ultimoUso` más reciente, y si no queda ninguno, Inicio vuelve a la bienvenida (`action_inicio_to_bienvenida`).
 
 El **perfil activo** es el de `ultimoUso` más reciente: al crear un perfil o al «cambiar de usuario» (`PerfilDao.marcarActivo`) se actualiza ese campo y toda la app pasa a mostrar a ese niño. Al abrir la app, `BienvenidaFragment` lo busca con `obtenerPerfilActivoSync()`: si existe, entra directo a Inicio con ese perfil y su avance; si no, muestra la bienvenida y el registro.
 

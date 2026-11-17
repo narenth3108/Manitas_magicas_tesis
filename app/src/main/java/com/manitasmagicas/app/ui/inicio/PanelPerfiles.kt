@@ -23,7 +23,8 @@ import com.manitasmagicas.app.ui.registro.FotoPerfil
  * El panel pequeño que se abre al tocar el personaje en Inicio. Muestra quién está usando la app y permite:
  *  - Editar mi perfil (nombre, apellido y personaje),
  *  - Cambiar de usuario (los demás perfiles guardados en el celular, cada uno con su avance),
- *  - Crear otro usuario.
+ *  - Crear otro usuario,
+ *  - Eliminar un perfil (el activo, con «Eliminar mi perfil», o cualquiera de los demás con su 🗑️).
  * Lo que pasa al tocar cada opción lo decide InicioFragment (recibe las acciones como funciones).
  */
 object PanelPerfiles {
@@ -34,7 +35,8 @@ object PanelPerfiles {
         perfiles: List<PerfilEntity>,
         alEditar: () -> Unit,
         alCambiar: (PerfilEntity) -> Unit,
-        alCrear: () -> Unit
+        alCrear: () -> Unit,
+        alEliminar: (PerfilEntity) -> Unit
     ) {
         val dialogo = BottomSheetDialog(contexto)
         val b = PanelPerfilesBinding.inflate(LayoutInflater.from(contexto))
@@ -51,12 +53,19 @@ object PanelPerfiles {
             dialogo.dismiss()
             alCrear()
         }
+        b.btnEliminarPerfil.setOnClickListener {
+            dialogo.dismiss()
+            alEliminar(activo)
+        }
 
         // Los demás usuarios
         val otros = perfiles.filter { it.id != activo.id }
         b.tituloCambiar.visibility = if (otros.isEmpty()) View.GONE else View.VISIBLE
         for (perfil in otros) {
-            val fila = filaPerfil(contexto, perfil)
+            val fila = filaPerfil(contexto, perfil) {
+                dialogo.dismiss()
+                alEliminar(perfil)
+            }
             fila.setOnClickListener {
                 dialogo.dismiss()
                 alCambiar(perfil)
@@ -73,8 +82,8 @@ object PanelPerfiles {
         dialogo.show()
     }
 
-    /** Una fila con el personaje y el nombre completo de un usuario. */
-    private fun filaPerfil(contexto: Context, perfil: PerfilEntity): View {
+    /** Una fila con el personaje y el nombre completo de un usuario, y un 🗑️ para eliminarlo. */
+    private fun filaPerfil(contexto: Context, perfil: PerfilEntity, alEliminar: () -> Unit): View {
         val fila = LinearLayout(contexto)
         fila.orientation = LinearLayout.HORIZONTAL
         fila.gravity = Gravity.CENTER_VERTICAL
@@ -109,14 +118,21 @@ object PanelPerfiles {
         nombre.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
         nombre.setTypeface(nombre.typeface, android.graphics.Typeface.BOLD)
 
-        val flecha = TextView(contexto)
-        flecha.text = "›"
-        flecha.setTextColor(ContextCompat.getColor(contexto, R.color.violet_dark))
-        flecha.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
+        // Botón 🗑️ (redondo, a la derecha) para eliminar a este usuario
+        val eliminar = TextView(contexto)
+        eliminar.layoutParams = LinearLayout.LayoutParams(dp(contexto, 44), dp(contexto, 44))
+        eliminar.setBackgroundResource(R.drawable.bg_circulo_blanco)
+        eliminar.gravity = Gravity.CENTER
+        eliminar.text = "🗑️"
+        eliminar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+        eliminar.contentDescription = contexto.getString(R.string.perfil_eliminar_de, perfil.nombreCompleto())
+        eliminar.isClickable = true
+        eliminar.isFocusable = true
+        eliminar.setOnClickListener { alEliminar() }
 
         fila.addView(marco)
         fila.addView(nombre)
-        fila.addView(flecha)
+        fila.addView(eliminar)
         return fila
     }
 

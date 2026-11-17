@@ -5,9 +5,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.switchMap
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import com.manitasmagicas.app.ui.db.AppDatabase
 import com.manitasmagicas.app.ui.db.PerfilEntity
 import com.manitasmagicas.app.ui.db.ProgresoJuegoEntity
+import com.manitasmagicas.app.ui.registro.FotoPerfil
 import kotlinx.coroutines.launch
 
 /**
@@ -55,6 +57,23 @@ class SesionViewModel(application: Application) : AndroidViewModel(application) 
     /** "Cambiar de usuario": desde ahora la app muestra el nombre, el personaje y el avance de ese perfil. */
     fun cambiarPerfil(id: Long) {
         viewModelScope.launch { db.perfilDao().marcarActivo(id) }
+    }
+
+    /**
+     * Elimina un perfil con todo su avance (señas aprendidas y estrellas) y su foto, si tenía.
+     * Si era el activo, la app pasa sola al usado más recientemente. [alTerminar] recibe cuántos
+     * perfiles quedan (0 = hay que volver a la bienvenida para registrar a alguien).
+     */
+    fun eliminarPerfil(perfil: PerfilEntity, alTerminar: (quedan: Int) -> Unit) {
+        viewModelScope.launch {
+            db.withTransaction {
+                db.palabraAprendidaDao().borrarDePerfil(perfil.id)
+                db.progresoJuegoDao().borrarDePerfil(perfil.id)
+                db.perfilDao().eliminar(perfil.id)
+            }
+            FotoPerfil.borrar(getApplication<Application>(), perfil.avatar)
+            alTerminar(db.perfilDao().contar())
+        }
     }
 
     /** Se llama cada vez que el niño abre el detalle de una palabra en el Diccionario. */

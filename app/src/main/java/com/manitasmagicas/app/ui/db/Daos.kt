@@ -32,6 +32,12 @@ interface PerfilDao {
     /** Vuelve activo a un perfil: desde ese momento la app muestra su nombre, personaje y avance. */
     @Query("UPDATE perfil SET ultimoUso = :ahora WHERE id = :id")
     suspend fun marcarActivo(id: Long, ahora: Long = System.currentTimeMillis())
+
+    @Query("DELETE FROM perfil WHERE id = :id")
+    suspend fun eliminar(id: Long)
+
+    @Query("SELECT COUNT(*) FROM perfil")
+    suspend fun contar(): Int
 }
 
 @Dao
@@ -47,6 +53,10 @@ interface ProgresoJuegoDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun guardar(progreso: ProgresoJuegoEntity)
+
+    /** Borra el avance de los juegos de un perfil (al eliminar ese perfil). */
+    @Query("DELETE FROM progreso_juego WHERE perfilId = :perfilId")
+    suspend fun borrarDePerfil(perfilId: Long)
 
     /** Guarda el resultado de una partida sin bajar nunca lo que ya había logrado, y cuenta la partida. */
     suspend fun registrarPartida(perfilId: Long, juegoId: Int, dificultad: Int, estrellas: Int, puntaje: Int) {
@@ -78,6 +88,10 @@ interface PalabraAprendidaDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun registrarNueva(palabra: PalabraAprendidaEntity)
+
+    /** Borra las señas aprendidas de un perfil (al eliminar ese perfil). */
+    @Query("DELETE FROM palabra_aprendida WHERE perfilId = :perfilId")
+    suspend fun borrarDePerfil(perfilId: Long)
 
     @Query("""
         UPDATE palabra_aprendida

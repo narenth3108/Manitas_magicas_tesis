@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -14,6 +16,7 @@ import com.manitasmagicas.app.ui.diccionario.VideosSenas
 import com.manitasmagicas.app.ui.practica.Desbloqueo
 import com.manitasmagicas.app.ui.practica.Etapa
 import com.manitasmagicas.app.ui.db.PerfilEntity
+import com.manitasmagicas.app.ui.db.nombreCompleto
 import com.manitasmagicas.app.ui.registro.RegistroViewModel
 import com.manitasmagicas.app.ui.sesion.SesionViewModel
 
@@ -119,8 +122,29 @@ class InicioFragment : Fragment() {
             alCrear = {
                 registroViewModel.reiniciar()
                 findNavController().navigate(R.id.registroWhoFragment)
-            }
+            },
+            alEliminar = { perfil -> confirmarEliminar(perfil) }
         )
+    }
+
+    /** Pide confirmación antes de eliminar un perfil (se borra con todo su avance). */
+    private fun confirmarEliminar(perfil: PerfilEntity) {
+        val nombre = perfil.nombreCompleto()
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.perfil_eliminar_titulo)
+            .setMessage(getString(R.string.perfil_eliminar_mensaje, nombre))
+            .setNegativeButton(R.string.perfil_eliminar_no, null)
+            .setPositiveButton(R.string.perfil_eliminar_si) { _, _ ->
+                val contexto = requireContext().applicationContext
+                sesionViewModel.eliminarPerfil(perfil) { quedan ->
+                    Toast.makeText(contexto, contexto.getString(R.string.perfil_eliminado, nombre), Toast.LENGTH_SHORT).show()
+                    // Si ya no queda nadie, se vuelve a la bienvenida para registrar a un niño
+                    if (quedan == 0 && _binding != null) {
+                        findNavController().navigate(R.id.action_inicio_to_bienvenida)
+                    }
+                }
+            }
+            .show()
     }
 
     override fun onDestroyView() {

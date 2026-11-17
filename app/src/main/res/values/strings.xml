@@ -41,6 +41,13 @@
     <string name="perfil_cambiar">Cambiar de usuario</string>
     <string name="perfil_crear_otro">➕  Crear otro usuario</string>
     <string name="perfil_hola">¡Hola, %1$s! 👋</string>
+    <string name="perfil_eliminar">🗑️  Eliminar mi perfil</string>
+    <string name="perfil_eliminar_de">Eliminar el perfil de %1$s</string>
+    <string name="perfil_eliminar_titulo">¿Eliminar este perfil?</string>
+    <string name="perfil_eliminar_mensaje">Se borrará el perfil de %1$s con todo su avance (señas aprendidas y estrellas). Esto no se puede deshacer.</string>
+    <string name="perfil_eliminar_si">Eliminar</string>
+    <string name="perfil_eliminar_no">Cancelar</string>
+    <string name="perfil_eliminado">Se eliminó el perfil de %1$s</string>
     <string name="inicio_diccionario_titulo">Diccionario</string>
     <string name="inicio_diccionario_desc">Aprende señas nuevas</string>
     <string name="inicio_practica_titulo">Práctica y memoria</string>
