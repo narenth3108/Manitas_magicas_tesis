@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Seña a texto: encabezado con degradado violeta → azul y esquinas de abajo redondeadas -->
+<!-- Seña a texto: encabezado con degradado violeta → azul y esquinas de abajo redondeadas.
+     El violeta va fijo (no @color/violet_dark) para que el texto blanco se lea igual en el tema oscuro. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <gradient
         android:angle="315"
         android:endColor="@color/sky"
-        android:startColor="@color/violet_dark" />
+        android:startColor="#7038E0" />
     <corners
         android:bottomLeftRadius="30dp"
         android:bottomRightRadius="30dp"

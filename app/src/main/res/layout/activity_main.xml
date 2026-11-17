@@ -24,8 +24,8 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:background="@color/card"
-        android:paddingTop="8dp"
-        android:paddingBottom="10dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="12dp"
         android:visibility="gone"
         tools:visibility="visible"
         app:layout_constraintStart_toStartOf="parent"
@@ -42,8 +42,8 @@
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/selectableItemBackground">
-            <TextView android:id="@+id/tab_inicio_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🏠" android:textSize="20sp" />
-            <TextView android:id="@+id/tab_inicio_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/nav_inicio" android:textSize="10sp" android:textStyle="bold" android:textColor="@color/ink_soft" />
+            <TextView android:id="@+id/tab_inicio_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🏠" android:textSize="28sp" />
+            <TextView android:id="@+id/tab_inicio_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/nav_inicio" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/ink_soft" />
         </LinearLayout>
 
         <LinearLayout
@@ -56,8 +56,8 @@
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/selectableItemBackground">
-            <TextView android:id="@+id/tab_diccionario_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📖" android:textSize="20sp" />
-            <TextView android:id="@+id/tab_diccionario_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/nav_diccionario" android:textSize="10sp" android:textStyle="bold" android:textColor="@color/ink_soft" />
+            <TextView android:id="@+id/tab_diccionario_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="📖" android:textSize="28sp" />
+            <TextView android:id="@+id/tab_diccionario_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/nav_diccionario" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/ink_soft" />
         </LinearLayout>
 
         <LinearLayout
@@ -70,8 +70,8 @@
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/selectableItemBackground">
-            <TextView android:id="@+id/tab_practica_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🧩" android:textSize="20sp" />
-            <TextView android:id="@+id/tab_practica_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/nav_practica" android:textSize="10sp" android:textStyle="bold" android:textColor="@color/ink_soft" />
+            <TextView android:id="@+id/tab_practica_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🧩" android:textSize="28sp" />
+            <TextView android:id="@+id/tab_practica_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/nav_practica" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/ink_soft" />
         </LinearLayout>
 
         <LinearLayout
@@ -84,8 +84,8 @@
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/selectableItemBackground">
-            <TextView android:id="@+id/tab_voz_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🎤" android:textSize="20sp" />
-            <TextView android:id="@+id/tab_voz_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/nav_voz" android:textSize="10sp" android:textStyle="bold" android:textColor="@color/ink_soft" />
+            <TextView android:id="@+id/tab_voz_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🎤" android:textSize="28sp" />
+            <TextView android:id="@+id/tab_voz_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/nav_voz" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/ink_soft" />
         </LinearLayout>
 
         <LinearLayout
@@ -98,8 +98,8 @@
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/selectableItemBackground">
-            <TextView android:id="@+id/tab_gesto_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🖐️" android:textSize="20sp" />
-            <TextView android:id="@+id/tab_gesto_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/nav_gesto" android:textSize="10sp" android:textStyle="bold" android:textColor="@color/ink_soft" />
+            <TextView android:id="@+id/tab_gesto_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🖐️" android:textSize="28sp" />
+            <TextView android:id="@+id/tab_gesto_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/nav_gesto" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/ink_soft" />
         </LinearLayout>
 
     </LinearLayout>

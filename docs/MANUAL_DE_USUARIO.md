@@ -60,6 +60,8 @@
 4. Elige un personaje (👧 🧒 🐱 🐶 🐴 🐵) o toca **📷 Subir mi foto** para usar una foto de la galería.
 5. Toca **¡Guardar mi perfil! 🎉**. La aplicación abre la pantalla de inicio.
 
+> 💾 **El registro se hace una sola vez.** El perfil, las señas aprendidas y las estrellas quedan guardados en el celular: las siguientes veces que abras la aplicación entrarás directo a la pantalla de inicio.
+
 ---
 
 ## 4. Pantalla de inicio
@@ -76,6 +78,8 @@ La pantalla de inicio saluda al niño por su nombre y muestra su personaje. Desd
 La tarjeta de abajo cuenta **cuántas señas ha aprendido de 171**, muestra una barra de avance y la próxima meta (5, 10, 25, 50, 75, 100, 130 y todas). El botón **🎮 ¡A jugar y aprender más!** lleva directo al siguiente reto.
 
 En cualquier momento puedes moverte con la **barra inferior**: Inicio, Aprender, Practicar, Voz y Cámara.
+
+🌙 La aplicación se ve con **tema claro u oscuro** según cómo esté configurado el celular (Configuración → Pantalla → Tema oscuro), y cambia sola.
 
 <br clear="right"/>
 
@@ -194,7 +198,7 @@ Si la app no está segura, muestra «🤔 No estoy seguro» y las tres señas m�
 | **Dice «Que se vea tu cara 🙂»** | La app usa la cara para saber dónde se hace la seña. Aléjate un poco del celular para que se vean la cara y las manos, con buena luz. |
 | **No aparece ninguna seña** | La seña se escribe cuando **bajas las manos**: al terminar, bájalas hasta que salgan de la cámara. |
 | **Un juego aparece con candado 🔒** | Gana al menos una estrella en el nivel anterior (ver [sección 6](#6-práctica-y-memoria-los-juegos)). |
-| **Quiero empezar de cero** | En el celular: Configuración → Aplicaciones → Manitas Mágicas → Almacenamiento → **Borrar datos**. Se pierden el perfil y el progreso. |
+| **Quiero empezar de cero o registrar a otro niño** | En el celular: Configuración → Aplicaciones → Manitas Mágicas → Almacenamiento → **Borrar datos**. Se pierden el perfil y el progreso, y la próxima vez la app vuelve a pedir el registro. |
 
 ---
 

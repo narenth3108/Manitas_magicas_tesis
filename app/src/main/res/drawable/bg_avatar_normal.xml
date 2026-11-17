@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Casilla de un personaje sin elegir: fondo de tarjeta con un borde violeta que se nota (también en tema oscuro). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="@color/card" />
-    <corners android:radius="18dp" />
-    <stroke android:width="3dp" android:color="@android:color/transparent" />
+    <corners android:radius="22dp" />
+    <stroke android:width="3dp" android:color="@color/avatar_borde" />
 </shape>

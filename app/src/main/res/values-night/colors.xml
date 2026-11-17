@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Tema oscuro: Android usa estos colores en lugar de los de values/colors.xml cuando el celular
+  está en modo oscuro. Solo cambian los fondos y los textos; los colores de marca (coral, dorado,
+  azul, violeta y verde) son los mismos en los dos temas.
+-->
+<resources>
+    <color name="bg">#16131F</color>
+    <color name="card">#221E33</color>
+    <color name="ink">#F3F1FB</color>
+    <color name="ink_soft">#ABA7C6</color>
+
+    <color name="coral_bg">#43262A</color>
+    <color name="gold_bg">#3D3220</color>
+    <color name="sky_bg">#1B3144</color>
+    <color name="violet_bg">#2E2550</color>
+    <color name="mint_bg">#1B3A2C</color>
+
+    <!-- Los tonos "_dark" se usan sobre todo como color de texto (por ejemplo el botón "← Atrás");
+         en el tema oscuro se aclaran para que se lean sobre fondo oscuro. -->
+    <color name="coral_dark">#FF8A78</color>
+    <color name="gold_dark">#FFD15C</color>
+    <color name="sky_dark">#6CC3FF</color>
+    <color name="violet_dark">#B39BFF</color>
+    <color name="mint_dark">#5EDB9E</color>
+
+    <color name="locked_bg">#2F2C42</color>
+    <color name="avatar_borde">#7B67C4</color>
+</resources>

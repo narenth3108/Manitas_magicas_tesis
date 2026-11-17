@@ -26,4 +26,7 @@
     <color name="mint_bg">#E3FBEE</color>
 
     <color name="locked_bg">#E3E0F5</color>
+
+    <!-- Borde de las casillas de personaje en el registro -->
+    <color name="avatar_borde">#A68BFA</color>
 </resources>

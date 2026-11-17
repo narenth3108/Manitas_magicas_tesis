@@ -28,7 +28,7 @@
             android:gravity="center"
             android:text="@string/registro_avatar_titulo"
             android:textColor="@color/ink"
-            android:textSize="21sp"
+            android:textSize="24sp"
             android:textStyle="bold" />
 
         <GridLayout
@@ -38,12 +38,12 @@
             android:columnCount="3"
             android:rowCount="2">
 
-            <TextView android:id="@+id/avatar_0" android:layout_width="0dp" android:layout_height="88dp" android:layout_columnWeight="1" android:layout_margin="6dp" android:background="@drawable/bg_avatar_normal" android:clickable="true" android:focusable="true" android:gravity="center" android:text="👧" android:textSize="34sp" />
-            <TextView android:id="@+id/avatar_1" android:layout_width="0dp" android:layout_height="88dp" android:layout_columnWeight="1" android:layout_margin="6dp" android:background="@drawable/bg_avatar_normal" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🧒" android:textSize="34sp" />
-            <TextView android:id="@+id/avatar_2" android:layout_width="0dp" android:layout_height="88dp" android:layout_columnWeight="1" android:layout_margin="6dp" android:background="@drawable/bg_avatar_normal" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🐱" android:textSize="34sp" />
-            <TextView android:id="@+id/avatar_3" android:layout_width="0dp" android:layout_height="88dp" android:layout_columnWeight="1" android:layout_margin="6dp" android:background="@drawable/bg_avatar_normal" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🐶" android:textSize="34sp" />
-            <TextView android:id="@+id/avatar_4" android:layout_width="0dp" android:layout_height="88dp" android:layout_columnWeight="1" android:layout_margin="6dp" android:background="@drawable/bg_avatar_normal" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🐴" android:textSize="34sp" />
-            <TextView android:id="@+id/avatar_5" android:layout_width="0dp" android:layout_height="88dp" android:layout_columnWeight="1" android:layout_margin="6dp" android:background="@drawable/bg_avatar_normal" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🐵" android:textSize="34sp" />
+            <TextView android:id="@+id/avatar_0" android:layout_width="0dp" android:layout_height="108dp" android:layout_columnWeight="1" android:layout_margin="8dp" android:background="@drawable/bg_avatar_normal" android:clickable="true" android:focusable="true" android:gravity="center" android:text="👧" android:textSize="56sp" />
+            <TextView android:id="@+id/avatar_1" android:layout_width="0dp" android:layout_height="108dp" android:layout_columnWeight="1" android:layout_margin="8dp" android:background="@drawable/bg_avatar_normal" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🧒" android:textSize="56sp" />
+            <TextView android:id="@+id/avatar_2" android:layout_width="0dp" android:layout_height="108dp" android:layout_columnWeight="1" android:layout_margin="8dp" android:background="@drawable/bg_avatar_normal" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🐱" android:textSize="56sp" />
+            <TextView android:id="@+id/avatar_3" android:layout_width="0dp" android:layout_height="108dp" android:layout_columnWeight="1" android:layout_margin="8dp" android:background="@drawable/bg_avatar_normal" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🐶" android:textSize="56sp" />
+            <TextView android:id="@+id/avatar_4" android:layout_width="0dp" android:layout_height="108dp" android:layout_columnWeight="1" android:layout_margin="8dp" android:background="@drawable/bg_avatar_normal" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🐴" android:textSize="56sp" />
+            <TextView android:id="@+id/avatar_5" android:layout_width="0dp" android:layout_height="108dp" android:layout_columnWeight="1" android:layout_margin="8dp" android:background="@drawable/bg_avatar_normal" android:clickable="true" android:focusable="true" android:gravity="center" android:text="🐵" android:textSize="56sp" />
 
         </GridLayout>
 
@@ -51,8 +51,8 @@
         <LinearLayout
             android:id="@+id/avatar_foto"
             android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:layout_margin="6dp"
+            android:layout_height="76dp"
+            android:layout_margin="8dp"
             android:background="@drawable/bg_avatar_normal"
             android:clickable="true"
             android:focusable="true"
@@ -61,8 +61,8 @@
 
             <ImageView
                 android:id="@+id/foto_vista"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
                 android:layout_marginEnd="12dp"
                 android:contentDescription="Tu foto"
                 android:scaleType="centerCrop"
@@ -74,7 +74,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/registro_foto_subir"
                 android:textColor="@color/ink"
-                android:textSize="15sp"
+                android:textSize="17sp"
                 android:textStyle="bold" />
 
         </LinearLayout>

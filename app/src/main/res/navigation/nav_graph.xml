@@ -11,6 +11,12 @@
         <action
             android:id="@+id/action_bienvenida_to_registroWho"
             app:destination="@id/registroWhoFragment" />
+        <!-- Si ya hay un perfil guardado, se entra directo a Inicio (sin volver a registrarse) -->
+        <action
+            android:id="@+id/action_bienvenida_to_inicio"
+            app:destination="@id/inicioFragment"
+            app:popUpTo="@id/bienvenidaFragment"
+            app:popUpToInclusive="true" />
     </fragment>
 
     <fragment

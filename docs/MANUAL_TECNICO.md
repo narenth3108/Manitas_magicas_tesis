@@ -75,6 +75,7 @@
 - **Presentación:** una sola actividad (`MainActivity`) con 12 pantallas (fragmentos) manejadas por el *Navigation Component* y *ViewBinding*. La barra inferior es una vista propia; al cambiar de pestaña siempre se vuelve a Inicio antes de navegar, para no acumular historial.
 - **Lógica:** clases que no dependen de la pantalla y por eso se prueban sin celular (`SesionViewModel`, `DiccionarioData`, `VideosSenas`, `Niveles`, `BuscadorPalabras`, `CaracteristicasMano`, `CaracteristicasSecuencia`, `SegmentadorSenas`, `SenasParecidas`).
 - **Datos:** Room/SQLite, los 171 videos en `res/raw` y los modelos de IA en `assets/gesto`. Todo está en el celular; la app no pide permiso de internet.
+- **Tema claro y oscuro:** el tema `Theme.ManitasMagicas` hereda de `DayNight`, así que sigue el tema del celular. Los colores claros están en `res/values/colors.xml` y los oscuros en `res/values-night/colors.xml` (mismos nombres: `bg`, `card`, `ink`, `ink_soft`, los fondos `*_bg` y los tonos `*_dark`). Para que una pantalla nueva funcione en los dos temas, usa siempre `@color/...` y no colores escritos a mano.
 
 **Mapa de navegación**
 
@@ -93,7 +94,7 @@ Paquete base: `app/src/main/java/com/manitasmagicas/app/`
 | Paquete | Archivos principales | Responsabilidad |
 |---|---|---|
 | `MainActivity.kt` | — | Actividad única y barra inferior. |
-| `ui/bienvenida` | `BienvenidaFragment` | Bienvenida con botón de información. |
+| `ui/bienvenida` | `BienvenidaFragment` | Bienvenida con botón de información. Si ya hay un perfil guardado, salta directo a Inicio (acción `action_bienvenida_to_inicio`), así el registro solo se hace la primera vez. |
 | `ui/registro` | `RegistroWhoFragment`, `RegistroNombreFragment`, `RegistroAvatarFragment`, `FotoPerfil`, `RegistroViewModel` | Registro en tres pasos; la foto se reduce a 320 × 320 y se guarda en la carpeta privada de la app. |
 | `ui/inicio` | `InicioFragment`, `MotivacionSenas` | Saludo, avatar, tarjeta de señas aprendidas y metas. |
 | `ui/diccionario` | `DiccionarioData`, `VideosSenas`, fragmentos de temas, palabras y detalle | 20 temas, 133 palabras más números, vocales y abecedario; relación palabra → video. |
@@ -115,6 +116,8 @@ Paquete base: `app/src/main/java/com/manitasmagicas/app/`
 | `palabra_aprendida` | Cada palabra abierta en el diccionario: veces vista y última vez. Alimenta el contador de Inicio. |
 | `progreso_juego` | Por juego (1–5) y dificultad (1–3): mejores estrellas, mejor puntaje, partidas y última vez. Siempre se guarda el mejor resultado. |
 | `sena_video` | Archivo de cada video y su validación: estado (`prueba_tecnica`, `pendiente`, `validado`), quién validó, fecha y notas. Los 171 videos están como `validado`. |
+
+El perfil activo es el último guardado en `perfil`. Al abrir la app, `BienvenidaFragment` lo busca con `obtenerPerfilActivoSync()`: si existe, entra directo a Inicio con ese perfil y su avance; si no, muestra la bienvenida y el registro.
 
 La base de datos está en la **versión 4**. La migración `MIGRACION_3_4` (en `AppDatabase.kt`) agregó `progreso_juego` sin borrar los datos.
 
