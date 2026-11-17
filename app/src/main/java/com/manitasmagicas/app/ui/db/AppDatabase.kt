@@ -15,7 +15,7 @@ import com.manitasmagicas.app.ui.diccionario.VideosSenas
         PalabraAprendidaEntity::class,
         SenaVideoEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -40,7 +40,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // NO se borra al actualizar la app. Cada vez que cambies las tablas hay que:
                     //   1) subir "version" arriba, y 2) escribir una Migration y agregarla aquí.
                     // Solo las versiones 1 y 2 (anteriores a los juegos) se reinician por completo.
-                    .addMigrations(MIGRACION_3_4)
+                    .addMigrations(MIGRACION_3_4, MIGRACION_4_5)
                     .fallbackToDestructiveMigrationFrom(1, 2)
                     .addCallback(object : RoomDatabase.Callback() {
                         override fun onOpen(db: SupportSQLiteDatabase) {
@@ -73,6 +73,20 @@ abstract class AppDatabase : RoomDatabase() {
                         "`ultimaVez` INTEGER NOT NULL, " +
                         "PRIMARY KEY(`perfilId`, `juegoId`, `dificultad`))"
                 )
+            }
+        }
+
+        /**
+         * 4 -> 5: el perfil gana el apellido y la fecha de último uso (para tener varios usuarios y
+         * saber cuál está activo). No se pierde nada: el perfil que estaba activo (el más reciente)
+         * sigue siéndolo, porque su ultimoUso queda igual a su fecha de creación.
+         * OJO: los DEFAULT deben coincidir con los defaultValue de PerfilEntity.
+         */
+        private val MIGRACION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `perfil` ADD COLUMN `apellido` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `perfil` ADD COLUMN `ultimoUso` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE `perfil` SET `ultimoUso` = `fechaCreacion`")
             }
         }
 

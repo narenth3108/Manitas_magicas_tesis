@@ -1,21 +1,32 @@
 package com.manitasmagicas.app.ui.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /**
- * El perfil del niño o niña que está usando la app.
- * Por ahora manejamos un solo perfil activo (id fijo = 1),
- * pero la tabla ya queda lista para soportar varios perfiles a futuro
- * (por ejemplo, hermanos compartiendo el mismo celular).
+ * Un niño o niña que usa la app. En un mismo celular puede haber varios perfiles (por ejemplo,
+ * hermanos): cada uno guarda su nombre, apellido, personaje y su propio avance.
+ *
+ * El perfil ACTIVO es el que tiene el [ultimoUso] más reciente: al crear un perfil o al
+ * "cambiar de usuario" se actualiza ese campo, y toda la app pasa a mostrar a ese niño.
+ *
+ * apellido y ultimoUso llegaron en la versión 5 de la base de datos (ver MIGRACION_4_5): por eso
+ * tienen defaultValue, que debe coincidir con el DEFAULT del SQL de la migración.
  */
 @Entity(tableName = "perfil")
 data class PerfilEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val nombre: String,
+    @ColumnInfo(defaultValue = "") val apellido: String = "",
     val avatar: String,
-    val fechaCreacion: Long = System.currentTimeMillis()
+    val fechaCreacion: Long = System.currentTimeMillis(),
+    @ColumnInfo(defaultValue = "0") val ultimoUso: Long = System.currentTimeMillis()
 )
+
+/** "Sofía Pérez" (o solo "Sofía" si no tiene apellido). */
+fun PerfilEntity.nombreCompleto(): String =
+    listOf(nombre, apellido).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
 
 /**
  * Lo que lleva un perfil en cada etapa de Práctica y memoria (un juego en una dificultad).

@@ -13,7 +13,8 @@ import com.manitasmagicas.app.databinding.FragmentInicioBinding
 import com.manitasmagicas.app.ui.diccionario.VideosSenas
 import com.manitasmagicas.app.ui.practica.Desbloqueo
 import com.manitasmagicas.app.ui.practica.Etapa
-import com.manitasmagicas.app.ui.registro.FotoPerfil
+import com.manitasmagicas.app.ui.db.PerfilEntity
+import com.manitasmagicas.app.ui.registro.RegistroViewModel
 import com.manitasmagicas.app.ui.sesion.SesionViewModel
 
 class InicioFragment : Fragment() {
@@ -21,6 +22,10 @@ class InicioFragment : Fragment() {
     private var _binding: FragmentInicioBinding? = null
     private val binding get() = _binding!!
     private val sesionViewModel: SesionViewModel by activityViewModels()
+    private val registroViewModel: RegistroViewModel by activityViewModels()
+
+    private var perfilActual: PerfilEntity? = null
+    private var todosLosPerfiles: List<PerfilEntity> = emptyList()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -33,24 +38,20 @@ class InicioFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         sesionViewModel.perfilActivo.observe(viewLifecycleOwner) { perfil ->
+            perfilActual = perfil
             if (perfil != null) {
-                binding.saludo.text = "¡Hola, ${perfil.nombre}! 👋"
-                val foto = FotoPerfil.cargar(requireContext(), perfil.avatar)
-                if (foto != null) {
-                    binding.avatarFoto.setImageDrawable(foto)
-                    binding.avatarFoto.visibility = View.VISIBLE
-                    binding.avatarBadge.visibility = View.GONE
-                } else {
-                    binding.avatarBadge.text = if (FotoPerfil.esFoto(perfil.avatar)) "🙂" else perfil.avatar
-                    binding.avatarBadge.visibility = View.VISIBLE
-                    binding.avatarFoto.visibility = View.GONE
-                }
+                binding.saludo.text = getString(R.string.perfil_hola, perfil.nombre)
+                PanelPerfiles.ponerAvatar(requireContext(), perfil.avatar, binding.avatarBadge, binding.avatarFoto)
                 binding.avatarContenedor.visibility = View.VISIBLE
             } else {
                 binding.saludo.text = "¡Hola! 👋"
                 binding.avatarContenedor.visibility = View.GONE
             }
         }
+        sesionViewModel.perfiles.observe(viewLifecycleOwner) { lista -> todosLosPerfiles = lista }
+
+        // Al tocar el personaje: panel para editar el perfil, cambiar de usuario o crear otro
+        binding.avatarContenedor.setOnClickListener { abrirPanelPerfil() }
 
         // Tarjeta de señas aprendidas: cuánto lleva, la meta que sigue y un botón directo a los juegos
         val totalSenas = VideosSenas.ARCHIVOS.size
@@ -104,6 +105,22 @@ class InicioFragment : Fragment() {
         binding.cardGesto.setOnClickListener {
             findNavController().navigate(R.id.gestoFragment)
         }
+    }
+
+    private fun abrirPanelPerfil() {
+        val activo = perfilActual ?: return
+        PanelPerfiles.mostrar(
+            requireContext(), activo, todosLosPerfiles,
+            alEditar = {
+                registroViewModel.prepararEdicion(activo)
+                findNavController().navigate(R.id.registroNombreFragment)
+            },
+            alCambiar = { otro -> sesionViewModel.cambiarPerfil(otro.id) },
+            alCrear = {
+                registroViewModel.reiniciar()
+                findNavController().navigate(R.id.registroWhoFragment)
+            }
+        )
     }
 
     override fun onDestroyView() {

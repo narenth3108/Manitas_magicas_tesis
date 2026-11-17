@@ -21,6 +21,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Elegir el personaje: 6 dibujos o una foto propia (se escoge de la galería; no hace falta ningún permiso).
+ * Al guardar se crea el usuario nuevo o, si se está editando (RegistroViewModel.editandoId), se actualiza
+ * el perfil sin tocar su avance. Luego se vuelve a Inicio.
  */
 class RegistroAvatarFragment : Fragment() {
 
@@ -54,6 +56,11 @@ class RegistroAvatarFragment : Fragment() {
 
         binding.btnAtras.setOnClickListener { findNavController().popBackStack() }
 
+        if (registroViewModel.editando) {
+            binding.tituloAvatar.setText(R.string.registro_avatar_editar_titulo)
+            binding.btnGuardar.setText(R.string.registro_guardar_cambios)
+        }
+
         avatares.forEach { avatarView ->
             avatarView.setOnClickListener {
                 registroViewModel.avatarSeleccionado = avatarView.text.toString()
@@ -74,15 +81,32 @@ class RegistroAvatarFragment : Fragment() {
 
         binding.btnGuardar.setOnClickListener {
             val nombre = registroViewModel.nombre
+            val apellido = registroViewModel.apellido
             val avatar = registroViewModel.avatarSeleccionado ?: return@setOnClickListener
-            // Si había subido una foto pero se quedó con un dibujo, se borra la foto que sobra
+            val contexto = requireContext()
+            // Si había subido una foto pero se quedó con otro personaje, se borra la foto que sobra
             val pendiente = registroViewModel.fotoPendiente
-            if (pendiente != null && pendiente != avatar) {
-                FotoPerfil.borrar(requireContext(), pendiente)
+            val original = registroViewModel.fotoOriginal
+            if (pendiente != null && pendiente != avatar && pendiente != original) {
+                FotoPerfil.borrar(contexto, pendiente)
             }
-            registroViewModel.fotoPendiente = null
-            sesionViewModel.crearPerfil(nombre, avatar)
-            findNavController().navigate(R.id.action_avatar_to_inicio)
+            // Al editar: si cambió la foto que ya tenía por otro personaje, la foto vieja ya no sirve
+            if (original != null && original != avatar) FotoPerfil.borrar(contexto, original)
+
+            val editandoId = registroViewModel.editandoId
+            if (editandoId != null) {
+                sesionViewModel.editarPerfil(editandoId, nombre, apellido, avatar)
+            } else {
+                sesionViewModel.crearPerfil(nombre, apellido, avatar)
+            }
+            registroViewModel.reiniciar()
+
+            // Si se llegó desde Inicio (crear otro usuario o editar), se vuelve allá;
+            // si es el primer registro (desde la bienvenida), se abre Inicio
+            val nav = findNavController()
+            if (!nav.popBackStack(R.id.inicioFragment, false)) {
+                nav.navigate(R.id.action_avatar_to_inicio)
+            }
         }
 
         actualizarSeleccion()
@@ -97,8 +121,11 @@ class RegistroAvatarFragment : Fragment() {
                 Toast.makeText(contexto, R.string.registro_foto_error, Toast.LENGTH_LONG).show()
                 return@launch
             }
-            // La foto anterior (si había) ya no sirve
-            registroViewModel.fotoPendiente?.let { FotoPerfil.borrar(contexto, it) }
+            // La foto anterior subida en esta pantalla ya no sirve (la del perfil que se edita se conserva
+            // hasta guardar, por si se arrepiente)
+            registroViewModel.fotoPendiente
+                ?.takeIf { it != registroViewModel.fotoOriginal }
+                ?.let { FotoPerfil.borrar(contexto, it) }
             registroViewModel.fotoPendiente = avatar
             registroViewModel.avatarSeleccionado = avatar
             actualizarSeleccion()

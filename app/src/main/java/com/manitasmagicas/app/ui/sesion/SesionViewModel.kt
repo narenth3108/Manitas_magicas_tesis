@@ -21,6 +21,9 @@ class SesionViewModel(application: Application) : AndroidViewModel(application) 
 
     val perfilActivo: LiveData<PerfilEntity?> = db.perfilDao().obtenerPerfilActivo()
 
+    /** Todos los perfiles guardados en el celular (el activo primero). */
+    val perfiles: LiveData<List<PerfilEntity>> = db.perfilDao().listarPerfiles()
+
     val palabrasAprendidas: LiveData<Int> = perfilActivo.switchMap { perfil ->
         if (perfil != null) db.palabraAprendidaDao().contarPalabrasAprendidas(perfil.id)
         else androidx.lifecycle.MutableLiveData(0)
@@ -32,11 +35,26 @@ class SesionViewModel(application: Application) : AndroidViewModel(application) 
         else androidx.lifecycle.MutableLiveData(emptyList())
     }
 
-    /** Crea (o reemplaza) el perfil activo con el nombre y personaje elegidos en el registro. */
-    fun crearPerfil(nombre: String, avatar: String) {
+    /** Crea un perfil nuevo con lo elegido en el registro; queda como el perfil activo. */
+    fun crearPerfil(nombre: String, apellido: String, avatar: String) {
         viewModelScope.launch {
-            db.perfilDao().guardar(PerfilEntity(nombre = nombre, avatar = avatar))
+            db.perfilDao().guardar(PerfilEntity(nombre = nombre, apellido = apellido, avatar = avatar))
         }
+    }
+
+    /** Cambia el nombre, el apellido o el personaje de un perfil, sin tocar su avance. */
+    fun editarPerfil(id: Long, nombre: String, apellido: String, avatar: String) {
+        viewModelScope.launch {
+            val perfil = db.perfilDao().obtener(id) ?: return@launch
+            db.perfilDao().actualizar(
+                perfil.copy(nombre = nombre, apellido = apellido, avatar = avatar, ultimoUso = System.currentTimeMillis())
+            )
+        }
+    }
+
+    /** "Cambiar de usuario": desde ahora la app muestra el nombre, el personaje y el avance de ese perfil. */
+    fun cambiarPerfil(id: Long) {
+        viewModelScope.launch { db.perfilDao().marcarActivo(id) }
     }
 
     /** Se llama cada vez que el niño abre el detalle de una palabra en el Diccionario. */

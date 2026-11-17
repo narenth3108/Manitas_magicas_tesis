@@ -14,6 +14,11 @@
     <string name="registro_nombre_titulo">¡Vamos a crear tu perfil! 🎉</string>
     <string name="registro_nombre_pregunta">¿Cómo te llamas?</string>
     <string name="registro_nombre_hint">Escribe tu nombre…</string>
+    <string name="registro_apellido_pregunta">¿Y tu apellido?</string>
+    <string name="registro_apellido_hint">Escribe tu apellido…</string>
+    <string name="registro_editar_titulo">Editar mi perfil ✏️</string>
+    <string name="registro_avatar_editar_titulo">Cambia tu personaje ⭐</string>
+    <string name="registro_guardar_cambios">Guardar cambios ✔️</string>
     <string name="registro_siguiente">Siguiente →</string>
     <string name="registro_avatar_titulo">Elige tu personaje ⭐</string>
     <string name="registro_guardar">¡Guardar mi perfil! 🎉</string>
@@ -28,6 +33,14 @@
     <string name="nav_gesto">Cámara</string>
 
     <string name="inicio_subtitulo">¿Qué quieres hacer hoy?</string>
+
+    <!-- Panel del perfil (se abre al tocar el personaje en Inicio) -->
+    <string name="perfil_abrir">Tu perfil: cambiar de usuario o editarlo</string>
+    <string name="perfil_activo">Está usando la app ahora</string>
+    <string name="perfil_editar">✏️  Editar mi perfil</string>
+    <string name="perfil_cambiar">Cambiar de usuario</string>
+    <string name="perfil_crear_otro">➕  Crear otro usuario</string>
+    <string name="perfil_hola">¡Hola, %1$s! 👋</string>
     <string name="inicio_diccionario_titulo">Diccionario</string>
     <string name="inicio_diccionario_desc">Aprende señas nuevas</string>
     <string name="inicio_practica_titulo">Práctica y memoria</string>

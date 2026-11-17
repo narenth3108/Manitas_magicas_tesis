@@ -95,8 +95,8 @@ Paquete base: `app/src/main/java/com/manitasmagicas/app/`
 |---|---|---|
 | `MainActivity.kt` | — | Actividad única y barra inferior. |
 | `ui/bienvenida` | `BienvenidaFragment` | Bienvenida con botón de información. Si ya hay un perfil guardado, salta directo a Inicio (acción `action_bienvenida_to_inicio`), así el registro solo se hace la primera vez. |
-| `ui/registro` | `RegistroWhoFragment`, `RegistroNombreFragment`, `RegistroAvatarFragment`, `FotoPerfil`, `RegistroViewModel` | Registro en tres pasos; la foto se reduce a 320 × 320 y se guarda en la carpeta privada de la app. |
-| `ui/inicio` | `InicioFragment`, `MotivacionSenas` | Saludo, avatar, tarjeta de señas aprendidas y metas. |
+| `ui/registro` | `RegistroWhoFragment`, `RegistroNombreFragment`, `RegistroAvatarFragment`, `FotoPerfil`, `RegistroViewModel` | Registro en tres pasos (nombre y apellido, personaje o foto). Las mismas pantallas sirven para editar el perfil (`RegistroViewModel.editandoId`). La foto se reduce a 320 × 320 y se guarda en la carpeta privada de la app. |
+| `ui/inicio` | `InicioFragment`, `MotivacionSenas`, `PanelPerfiles` | Saludo, avatar, tarjeta de señas aprendidas y metas. Al tocar el personaje, `PanelPerfiles` abre un panel inferior para editar el perfil, cambiar de usuario o crear otro. |
 | `ui/diccionario` | `DiccionarioData`, `VideosSenas`, fragmentos de temas, palabras y detalle | 20 temas, 133 palabras más números, vocales y abecedario; relación palabra → video. |
 | `ui/practica` | `PracticaFragment`, `MapaJuegos`, `JuegoFragment`, `JuegoUi`, `Niveles`, `Partida*` | Mapa y cinco juegos; `Niveles.kt` contiene las reglas. En una partida no se repite ninguna seña (ni como respuesta ni como opción) mientras el banco de palabras alcance. |
 | `ui/voz` | `VozFragment`, `BuscadorPalabras`, `CalidadAudio`, `ResultadoVozAdapter` | Reconocimiento de voz, búsqueda de palabras y aviso de ruido. |
@@ -112,14 +112,14 @@ Paquete base: `app/src/main/java/com/manitasmagicas/app/`
 
 | Tabla | Para qué sirve |
 |---|---|
-| `perfil` | Nombre del niño, avatar (personaje o ruta de la foto) y fecha de creación. |
+| `perfil` | Nombre y apellido del niño, avatar (personaje o ruta de la foto), fecha de creación y `ultimoUso`. Puede haber varios perfiles en el celular; cada uno tiene su propio avance. |
 | `palabra_aprendida` | Cada palabra abierta en el diccionario: veces vista y última vez. Alimenta el contador de Inicio. |
 | `progreso_juego` | Por juego (1–5) y dificultad (1–3): mejores estrellas, mejor puntaje, partidas y última vez. Siempre se guarda el mejor resultado. |
 | `sena_video` | Archivo de cada video y su validación: estado (`prueba_tecnica`, `pendiente`, `validado`), quién validó, fecha y notas. Los 171 videos están como `validado`. |
 
-El perfil activo es el último guardado en `perfil`. Al abrir la app, `BienvenidaFragment` lo busca con `obtenerPerfilActivoSync()`: si existe, entra directo a Inicio con ese perfil y su avance; si no, muestra la bienvenida y el registro.
+El **perfil activo** es el de `ultimoUso` más reciente: al crear un perfil o al «cambiar de usuario» (`PerfilDao.marcarActivo`) se actualiza ese campo y toda la app pasa a mostrar a ese niño. Al abrir la app, `BienvenidaFragment` lo busca con `obtenerPerfilActivoSync()`: si existe, entra directo a Inicio con ese perfil y su avance; si no, muestra la bienvenida y el registro.
 
-La base de datos está en la **versión 4**. La migración `MIGRACION_3_4` (en `AppDatabase.kt`) agregó `progreso_juego` sin borrar los datos.
+La base de datos está en la **versión 5**. Las migraciones están en `AppDatabase.kt`: `MIGRACION_3_4` agregó `progreso_juego` y `MIGRACION_4_5` agregó `apellido` y `ultimoUso` a `perfil` (el perfil que ya estaba activo sigue activo), sin borrar los datos. Los `DEFAULT` del SQL de una migración deben coincidir con los `defaultValue` de la entidad.
 
 > ⚠️ **Regla:** si cambias una tabla, sube la `version` y escribe su `Migration`. No uses `fallbackToDestructiveMigration()`, porque borra el perfil y el avance del niño.
 

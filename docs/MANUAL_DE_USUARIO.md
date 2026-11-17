@@ -56,11 +56,19 @@
 
 1. En la pantalla de bienvenida toca **Empezar 👋**. El botón **ⓘ** de arriba explica en pocas palabras qué es la aplicación.
 2. En **¿Quién va a aprender hoy?** toca **Soy niño o niña**.
-3. Escribe el nombre del niño y toca **Siguiente →**.
+3. Escribe el **nombre** y el **apellido** del niño y toca **Siguiente →**.
 4. Elige un personaje (👧 🧒 🐱 🐶 🐴 🐵) o toca **📷 Subir mi foto** para usar una foto de la galería.
 5. Toca **¡Guardar mi perfil! 🎉**. La aplicación abre la pantalla de inicio.
 
 > 💾 **El registro se hace una sola vez.** El perfil, las señas aprendidas y las estrellas quedan guardados en el celular: las siguientes veces que abras la aplicación entrarás directo a la pantalla de inicio.
+
+### Cambiar de usuario, crear otro o editar el perfil
+
+En la pantalla de inicio, **toca el personaje** (arriba a la derecha). Se abre un panel pequeño con:
+
+- **✏️ Editar mi perfil:** cambiar el nombre, el apellido o el personaje. El avance no se pierde.
+- **Cambiar de usuario:** la lista de los demás niños registrados en el celular. Al tocar uno, la app muestra su nombre, su personaje y **su propio avance**.
+- **➕ Crear otro usuario:** registra a otro niño (por ejemplo, un hermano) sin borrar a nadie.
 
 ---
 
@@ -198,7 +206,8 @@ Si la app no está segura, muestra «🤔 No estoy seguro» y las tres señas m�
 | **Dice «Que se vea tu cara 🙂»** | La app usa la cara para saber dónde se hace la seña. Aléjate un poco del celular para que se vean la cara y las manos, con buena luz. |
 | **No aparece ninguna seña** | La seña se escribe cuando **bajas las manos**: al terminar, bájalas hasta que salgan de la cámara. |
 | **Un juego aparece con candado 🔒** | Gana al menos una estrella en el nivel anterior (ver [sección 6](#6-práctica-y-memoria-los-juegos)). |
-| **Quiero empezar de cero o registrar a otro niño** | En el celular: Configuración → Aplicaciones → Manitas Mágicas → Almacenamiento → **Borrar datos**. Se pierden el perfil y el progreso, y la próxima vez la app vuelve a pedir el registro. |
+| **Quiero registrar a otro niño** | Toca el personaje en Inicio → **➕ Crear otro usuario**. Cada niño conserva su propio avance. |
+| **Quiero empezar de cero** | En el celular: Configuración → Aplicaciones → Manitas Mágicas → Almacenamiento → **Borrar datos**. Se pierden todos los perfiles y su progreso, y la próxima vez la app vuelve a pedir el registro. |
 
 ---
 

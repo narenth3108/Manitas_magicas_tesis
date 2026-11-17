@@ -30,6 +30,7 @@
             android:textSize="56sp" />
 
         <TextView
+            android:id="@+id/titulo_nombre"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
@@ -56,7 +57,31 @@
             android:layout_marginTop="6dp"
             android:background="@drawable/bg_input"
             android:hint="@string/registro_nombre_hint"
-            android:inputType="textPersonName"
+            android:inputType="textPersonName|textCapWords"
+            android:maxLines="1"
+            android:padding="14dp"
+            android:textColor="@color/ink"
+            android:textColorHint="@color/ink_soft"
+            android:textSize="14sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="start"
+            android:layout_marginTop="16dp"
+            android:text="@string/registro_apellido_pregunta"
+            android:textColor="@color/ink_soft"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/input_apellido"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_input"
+            android:hint="@string/registro_apellido_hint"
+            android:inputType="textPersonName|textCapWords"
             android:maxLines="1"
             android:padding="14dp"
             android:textColor="@color/ink"

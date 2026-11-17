@@ -38,10 +38,16 @@
                 android:layout_height="1dp"
                 android:layout_weight="1" />
 
+            <!-- El personaje del niño. Al tocarlo se abre el panel del perfil
+                 (cambiar de usuario, crear otro o editar el perfil). -->
             <FrameLayout
                 android:id="@+id/avatar_contenedor"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/perfil_abrir"
+                android:focusable="true"
                 android:visibility="gone">
 
                 <TextView
@@ -50,7 +56,7 @@
                     android:layout_height="match_parent"
                     android:background="@drawable/bg_avatar_badge"
                     android:gravity="center"
-                    android:textSize="18sp" />
+                    android:textSize="32sp" />
 
                 <ImageView
                     android:id="@+id/avatar_foto"

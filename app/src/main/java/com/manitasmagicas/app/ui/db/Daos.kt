@@ -15,12 +15,23 @@ interface PerfilDao {
     @Update
     suspend fun actualizar(perfil: PerfilEntity)
 
-    // Trae el perfil más reciente (por ahora solo manejamos uno activo a la vez)
-    @Query("SELECT * FROM perfil ORDER BY id DESC LIMIT 1")
+    // El perfil activo es el que se usó (o se creó) más recientemente
+    @Query("SELECT * FROM perfil ORDER BY ultimoUso DESC, id DESC LIMIT 1")
     fun obtenerPerfilActivo(): LiveData<PerfilEntity?>
 
-    @Query("SELECT * FROM perfil ORDER BY id DESC LIMIT 1")
+    @Query("SELECT * FROM perfil ORDER BY ultimoUso DESC, id DESC LIMIT 1")
     suspend fun obtenerPerfilActivoSync(): PerfilEntity?
+
+    /** Todos los perfiles del celular, empezando por el activo (para "Cambiar de usuario"). */
+    @Query("SELECT * FROM perfil ORDER BY ultimoUso DESC, id DESC")
+    fun listarPerfiles(): LiveData<List<PerfilEntity>>
+
+    @Query("SELECT * FROM perfil WHERE id = :id")
+    suspend fun obtener(id: Long): PerfilEntity?
+
+    /** Vuelve activo a un perfil: desde ese momento la app muestra su nombre, personaje y avance. */
+    @Query("UPDATE perfil SET ultimoUso = :ahora WHERE id = :id")
+    suspend fun marcarActivo(id: Long, ahora: Long = System.currentTimeMillis())
 }
 
 @Dao
