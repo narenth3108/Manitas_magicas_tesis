@@ -1,6 +1,0 @@
-dedos_0|0 dedos ✊|0
-dedos_1|1 dedo ☝️|1
-dedos_2|2 dedos ✌️|2
-dedos_3|3 dedos|3
-dedos_4|4 dedos|4
-dedos_5|5 dedos ✋|5
