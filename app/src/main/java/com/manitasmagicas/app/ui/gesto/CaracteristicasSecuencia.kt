@@ -3,11 +3,11 @@ package com.manitasmagicas.app.ui.gesto
 import kotlin.math.sqrt
 
 /**
- * Lo que "come" el modelo de PALABRAS de Seña a texto.
+ * Lo que "come" el modelo de Seña a texto (letras, números y palabras en un solo modelo).
  *
  * Las palabras de la LSC casi siempre llevan movimiento, muchas usan las dos manos y se hacen en un
- * lugar del cuerpo (la boca, la frente, el pecho...). Por eso este modelo no mira un cuadro suelto,
- * como el de letras y números, sino la SEÑA COMPLETA:
+ * lugar del cuerpo (la boca, la frente, el pecho...), y algunas letras también se mueven (J, Ñ, S,
+ * X y Z). Por eso el modelo no mira un cuadro suelto sino la SEÑA COMPLETA:
  *
  *  1. [cuadro]: cada cuadro de la cámara se vuelve 138 números. Para cada mano (posición 0 = la que
  *     MediaPipe llama izquierda, 1 = derecha) van 69 números:

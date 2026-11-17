@@ -1,14 +1,14 @@
 package com.manitasmagicas.app.ui.gesto
 
 /**
- * Decide cuándo EMPIEZA y cuándo TERMINA una seña en el modo Palabras.
+ * Decide cuándo EMPIEZA y cuándo TERMINA una seña (letra, número o palabra) en Seña a texto.
  *
  * Igual que en los videos con los que se entrenó el modelo, una seña va desde que aparecen las manos
  * hasta que se van:
  *  - Empieza a "grabar" (solo números, nunca imagen) cuando aparece una mano.
  *  - Termina cuando las manos se bajan y no se ven durante [finMs]. Se quitan los cuadros sin manos
  *    del final y, si la seña tuvo al menos [minCuadrosConMano] cuadros con mano, se entrega para
- *    que el modelo diga qué palabra es.
+ *    que el modelo diga qué seña es.
  *  - Si alguien deja las manos arriba mucho tiempo, se corta a los [maxMs].
  *
  * Kotlin puro (sin Android) para poder probarlo en el computador (SegmentadorSenasTest).

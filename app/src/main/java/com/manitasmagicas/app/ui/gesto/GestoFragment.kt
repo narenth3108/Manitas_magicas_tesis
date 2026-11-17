@@ -36,30 +36,22 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * Seña a texto.
+ * Seña a texto: UN solo modo que reconoce las 171 señas del diccionario (27 letras, los números del
+ * 0 al 10 y 133 palabras) con un solo modelo de TensorFlow Lite (assets/gesto/senas). No hay que
+ * elegir entre letras, números o palabras: la persona hace la seña y baja las manos.
  *
- *   cámara (CameraX)  →  MediaPipe Hand Landmarker (21 puntos de la mano)
- *                     →  CaracteristicasMano (63 números)  →  TensorFlow Lite (¿qué seña es?)
- *                     →  SuavizadoPredicciones (estabiliza)  →  texto en pantalla
+ *   cámara (CameraX) → MediaPipe Hand Landmarker (las dos manos) + MediaPipe Face Detector (la cara,
+ *          como referencia de DÓNDE se hace la seña)
+ *        → CaracteristicasSecuencia (138 números por cuadro)
+ *        → SegmentadorSenas (desde que aparecen las manos hasta que se bajan)
+ *        → 32 cuadros → TensorFlow Lite → letra, número o palabra → frase de abajo
  *
- * Cuando el niño mantiene una seña quieta ~1 segundo, se "escribe" en la frase de abajo.
- *
- * Tres modos, cada uno con su propio modelo de TensorFlow Lite (assets/gesto/letras, numeros y palabras):
- *  - 🔤 Letras: 22 letras del alfabeto manual que se hacen con la mano quieta.
- *  - 🔢 Números: del 0 al 10.
- *  - 🗣️ Palabras: las palabras del diccionario. Estas señas llevan movimiento, pueden usar las dos
- *    manos y se hacen en un lugar del cuerpo, así que el modelo mira la SEÑA COMPLETA:
- *
- *      cámara → MediaPipe (las dos manos) + MediaPipe Face Detector (la cara, como referencia)
- *             → CaracteristicasSecuencia (138 números por cuadro) → SegmentadorSenas (desde que
- *               aparecen las manos hasta que se bajan) → 32 cuadros → TensorFlow Lite → palabra
- *
- * Separar letras y números evita confundir señas que tienen casi la misma forma de mano (2 y V, 0 y O).
+ * Como el modelo mira la seña COMPLETA (no un solo cuadro), también reconoce las letras que se hacen
+ * con movimiento: J, Ñ, S, X y Z.
  *
  * Mantener presionado el título abre el modo de recolección (para grabar ejemplos con la experta).
  *
- * Los modelos se entrenaron con los videos de las señas de la app (ver entrenamiento_gesto/README.md);
- * mientras no estén validados con otras personas, la pantalla muestra la etiqueta «🧪 Sin validar».
+ * El modelo se entrena con los videos de las señas de la app (ver entrenamiento_gesto/README.md).
  */
 class GestoFragment : Fragment() {
 
@@ -70,13 +62,12 @@ class GestoFragment : Fragment() {
 
     // Piezas del pipeline
     private var detector: DetectorManos? = null
-    @Volatile private var detectorCara: DetectorCara? = null     // solo para el modo Palabras
+    @Volatile private var detectorCara: DetectorCara? = null
     private var creandoDetectorCara = false
     private var errorDetectorCara: String? = null
     @Volatile private var clasificador: ClasificadorSenas? = null
-    private val suavizado = SuavizadoPredicciones()
     private val segmentador = SegmentadorSenas()
-    private var mostrandoPalabra = false
+    private var mostrandoSena = false
     private var ejecutor: ExecutorService? = null
     private var proveedorCamara: ProcessCameraProvider? = null
 
@@ -88,14 +79,6 @@ class GestoFragment : Fragment() {
 
     // Frase que va armando el niño
     private val tokens = mutableListOf<String>()
-
-    /** Qué reconoce la cámara. Cada modo tiene su propio modelo en assets. */
-    private enum class Modo(val carpeta: String, val tamanoEntrada: Int) {
-        LETRAS(ClasificadorSenas.CARPETA_LETRAS, CaracteristicasMano.TAMANO),
-        NUMEROS(ClasificadorSenas.CARPETA_NUMEROS, CaracteristicasMano.TAMANO),
-        PALABRAS(ClasificadorSenas.CARPETA_PALABRAS, CaracteristicasSecuencia.TAMANO_ENTRADA)
-    }
-    @Volatile private var modo = Modo.LETRAS
 
     // Modo recolección
     private lateinit var recolector: RecolectorMuestras
@@ -125,10 +108,6 @@ class GestoFragment : Fragment() {
         recolector = RecolectorMuestras(File(requireContext().filesDir, "muestras/muestras_lsc.csv"))
 
         binding.btnVoltear.setOnClickListener { voltearCamara() }
-        binding.btnModoLetras.setOnClickListener { cambiarModo(Modo.LETRAS) }
-        binding.btnModoNumeros.setOnClickListener { cambiarModo(Modo.NUMEROS) }
-        binding.btnModoPalabras.setOnClickListener { cambiarModo(Modo.PALABRAS) }
-        pintarModo()
         binding.btnBorrar.setOnClickListener {
             if (tokens.isNotEmpty()) tokens.removeAt(tokens.size - 1)
             mostrarFrase()
@@ -138,16 +117,13 @@ class GestoFragment : Fragment() {
             mostrarFrase()
         }
         binding.tituloGesto.setOnLongClickListener {
-            if (modo == Modo.PALABRAS) {
-                Toast.makeText(requireContext(), R.string.gesto_recolector_solo_estaticas, Toast.LENGTH_SHORT).show()
-            } else {
-                abrirRecolector(true)
-            }
+            abrirRecolector(true)
             true
         }
         configurarRecolector()
         mostrarFrase()
         cargarClasificador()
+        prepararDetectorCara()
         mostrarCargando()
     }
 
@@ -160,7 +136,6 @@ class GestoFragment : Fragment() {
     override fun onPause() {
         super.onPause()
         detenerGrabacion()
-        suavizado.reiniciar()
         segmentador.reiniciar()
     }
 
@@ -252,74 +227,23 @@ class GestoFragment : Fragment() {
 
     private fun cargarClasificador() {
         val b = _binding ?: return
-        b.chipPrueba.visibility = View.GONE
-        b.textoAyuda.visibility = View.GONE
         try {
-            val c = ClasificadorSenas.cargar(requireContext(), modo.carpeta, modo.tamanoEntrada)
-            clasificador = c
-            b.textoReconocido.setText(
-                if (modo == Modo.PALABRAS) R.string.gesto_palabras_haz_sena else R.string.gesto_muestra_mano
+            clasificador = ClasificadorSenas.cargar(
+                requireContext(), ClasificadorSenas.CARPETA_SENAS, CaracteristicasSecuencia.TAMANO_ENTRADA
             )
+            b.textoReconocido.setText(R.string.gesto_palabras_haz_sena)
             b.textoReconocido.setTextColor(ContextCompat.getColor(requireContext(), R.color.ink_soft))
             b.textoReconocido.textSize = 26f
             b.textoConfianza.text = ""
-            if (!c.esModeloValidado) {
-                b.chipPrueba.setText(
-                    if (c.info.estado == "prueba_tecnica") R.string.gesto_chip_prueba else R.string.gesto_chip_sin_validar
-                )
-                b.chipPrueba.visibility = View.VISIBLE
-                if (c.info.descripcion.isNotEmpty()) {
-                    b.textoAyuda.text = c.info.descripcion
-                    b.textoAyuda.visibility = View.VISIBLE
-                }
-            }
         } catch (e: Exception) {
             clasificador = null
-            b.textoReconocido.text = getString(R.string.gesto_sin_clasificador, modo.carpeta)
+            b.textoReconocido.text = getString(R.string.gesto_sin_clasificador, ClasificadorSenas.CARPETA_SENAS)
             b.textoReconocido.textSize = 14f
             b.textoConfianza.text = e.message ?: ""
         }
     }
 
-    /** Cambia de modo: se cierra el modelo anterior y se abre el del nuevo modo. */
-    private fun cambiarModo(nuevo: Modo) {
-        if (nuevo == modo) return
-        val clasificadorAnterior = clasificador
-        clasificador = null              // el hilo de MediaPipe deja de usarlo desde ya
-        modo = nuevo
-        pintarModo()
-        clasificadorAnterior?.cerrar()   // si justo lo estaba usando, cerrar() espera a que termine
-        suavizado.reiniciar()
-        segmentador.reiniciar()
-        mostrandoPalabra = false
-        if (nuevo == Modo.PALABRAS) abrirRecolector(false)
-        _binding?.barraMantener?.progress = 0
-        cargarClasificador()
-        if (nuevo == Modo.PALABRAS) prepararDetectorCara()
-    }
-
-    private fun pintarModo() {
-        val b = _binding ?: return
-        val blanco = ContextCompat.getColor(requireContext(), android.R.color.white)
-        val violeta = ContextCompat.getColor(requireContext(), R.color.violet_dark)
-        val botones = listOf(
-            b.btnModoLetras to Modo.LETRAS,
-            b.btnModoNumeros to Modo.NUMEROS,
-            b.btnModoPalabras to Modo.PALABRAS
-        )
-        // Selector tipo "pestañas" sobre el encabezado: el modo elegido es una píldora blanca
-        for ((vista, m) in botones) {
-            val activo = m == modo
-            vista.setBackgroundResource(if (activo) R.drawable.bg_segmento_activo else 0)
-            vista.setTextColor(if (activo) violeta else blanco)
-            vista.isSelected = activo
-        }
-        b.textoSubtitulo.setText(
-            if (modo == Modo.PALABRAS) R.string.gesto_subtitulo_palabras else R.string.gesto_subtitulo
-        )
-    }
-
-    /** El detector de cara solo hace falta en el modo Palabras: se crea la primera vez (en el hilo de la cámara). */
+    /** El detector de cara (la referencia de dónde se hace la seña) se crea al abrir la pantalla, en el hilo de la cámara. */
     private fun prepararDetectorCara() {
         if (detectorCara != null || creandoDetectorCara) return
         val exec = ejecutor ?: return
@@ -339,10 +263,8 @@ class GestoFragment : Fragment() {
                     if (_binding == null) return@post
                     val mensaje = getString(R.string.gesto_error_cara) + "\n\n(" + (t.message ?: t.javaClass.simpleName) + ")"
                     errorDetectorCara = mensaje
-                    if (modo == Modo.PALABRAS) {
-                        _binding?.textoReconocido?.textSize = 14f
-                        _binding?.textoReconocido?.text = mensaje
-                    }
+                    _binding?.textoReconocido?.textSize = 14f
+                    _binding?.textoReconocido?.text = mensaje
                 }
             }
         }
@@ -408,7 +330,6 @@ class GestoFragment : Fragment() {
     private fun voltearCamara() {
         if (!camaraActiva) return
         usarFrontal = !usarFrontal
-        suavizado.reiniciar()
         segmentador.reiniciar()
         detectorCara?.olvidar()
         vistaEsqueleto?.mostrar(null)
@@ -434,8 +355,8 @@ class GestoFragment : Fragment() {
             }
             val enderezado = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matriz, true)
             val ahora = SystemClock.uptimeMillis()
-            // En el modo Palabras también se busca la cara (la referencia de dónde se hace la seña)
-            if (modo == Modo.PALABRAS) detectorCara?.detectar(enderezado, ahora)
+            // También se busca la cara: es la referencia de DÓNDE se hace la seña
+            detectorCara?.detectar(enderezado, ahora)
             det.detectar(enderezado, ahora)
         } catch (e: Exception) {
             // un cuadro malo no debe tumbar la app: se ignora y sigue con el siguiente
@@ -451,23 +372,13 @@ class GestoFragment : Fragment() {
         val ahora = SystemClock.uptimeMillis()
         vistaEsqueleto?.mostrar(resultado.manos)
 
-        if (modo == Modo.PALABRAS) {
-            procesarPalabras(resultado, ahora)
-            return
+        // Modo recolección (solo para el equipo): guarda la forma de la mano principal
+        if (grabando) {
+            resultado.principal
+                ?.let { CaracteristicasMano.extraer(it.x, it.y, it.z, it.ancho, it.alto) }
+                ?.let { registrarMuestra(it, ahora) }
         }
-
-        val mano = resultado.principal
-        val caracteristicas = mano?.let { CaracteristicasMano.extraer(it.x, it.y, it.z, it.ancho, it.alto) }
-
-        if (grabando && caracteristicas != null) registrarMuestra(caracteristicas, ahora)
-
-        val c = clasificador ?: return
-        if (c.tamanoEntrada != CaracteristicasMano.TAMANO) return   // justo se está cambiando de modo
-        val probabilidades = caracteristicas?.let { c.clasificar(it) }
-        val estado = suavizado.actualizar(probabilidades, ahora)
-        val hayMano = mano != null
-        val medible = caracteristicas != null
-        manejador.post { mostrarEstado(c, hayMano, medible, estado) }
+        procesarSena(resultado, ahora)
     }
 
     private fun alErrorDetector(mensaje: String) {
@@ -476,50 +387,11 @@ class GestoFragment : Fragment() {
         }
     }
 
-    private fun mostrarEstado(
-        c: ClasificadorSenas, hayMano: Boolean, medible: Boolean, e: SuavizadoPredicciones.Estado
-    ) {
-        val b = _binding ?: return
-        val activo = ContextCompat.getColor(requireContext(), R.color.ink)
-        val suave = ContextCompat.getColor(requireContext(), R.color.ink_soft)
-        when {
-            !hayMano -> {
-                b.textoReconocido.setText(R.string.gesto_muestra_mano)
-                b.textoReconocido.setTextColor(suave)
-                b.textoConfianza.text = ""
-                b.barraMantener.progress = 0
-            }
-            !medible -> {
-                b.textoReconocido.setText(R.string.gesto_acerca_mano)
-                b.textoReconocido.setTextColor(suave)
-                b.textoConfianza.text = ""
-                b.barraMantener.progress = 0
-            }
-            e.indice < 0 || e.indice >= c.etiquetas.size -> {
-                b.textoReconocido.setText(R.string.gesto_no_seguro)
-                b.textoReconocido.setTextColor(suave)
-                b.textoConfianza.text = ""
-                b.barraMantener.progress = 0
-            }
-            else -> {
-                b.textoReconocido.text = c.etiquetas[e.indice].textoPantalla
-                b.textoReconocido.setTextColor(activo)
-                b.textoConfianza.text = getString(R.string.gesto_confianza, (e.confianza * 100).toInt())
-                b.barraMantener.progress = (e.progreso * 100).toInt()
-            }
-        }
-        if (e.confirmada in c.etiquetas.indices) {
-            tokens.add(c.etiquetas[e.confirmada].textoFrase)
-            mostrarFrase()
-        }
-    }
+    // ───────────────────────── Reconocimiento de la seña ─────────────────────────
 
-    // ───────────────────────── Modo Palabras ─────────────────────────
-
-    /** Hilo de MediaPipe: arma la seña cuadro a cuadro y, cuando termina, pregunta al modelo qué palabra es. */
-    private fun procesarPalabras(resultado: DetectorManos.ResultadoManos, ahora: Long) {
+    /** Hilo de MediaPipe: arma la seña cuadro a cuadro y, cuando termina, pregunta al modelo qué seña es. */
+    private fun procesarSena(resultado: DetectorManos.ResultadoManos, ahora: Long) {
         val c = clasificador ?: return
-        if (c.tamanoEntrada != CaracteristicasSecuencia.TAMANO_ENTRADA) return
         val cara = detectorCara?.cara(ahora)
         val hayMano = resultado.manos.isNotEmpty()
         val cuadro = cara?.let {
@@ -530,16 +402,16 @@ class GestoFragment : Fragment() {
         if (sena != null) {
             val probabilidades = c.clasificar(CaracteristicasSecuencia.remuestrear(sena)) ?: return
             val mejores = probabilidades.indices.sortedByDescending { probabilidades[it] }.take(3)
-            manejador.post { mostrarPalabra(c, mejores, probabilidades) }
+            manejador.post { mostrarSena(c, mejores, probabilidades) }
         } else {
             val hayCara = cara != null
-            manejador.post { mostrarEsperaPalabras(hayMano, hayCara, r) }
+            manejador.post { mostrarEspera(hayMano, hayCara, r) }
         }
     }
 
-    private fun mostrarEsperaPalabras(hayMano: Boolean, hayCara: Boolean, r: SegmentadorSenas.Resultado) {
+    private fun mostrarEspera(hayMano: Boolean, hayCara: Boolean, r: SegmentadorSenas.Resultado) {
         val b = _binding ?: return
-        if (modo != Modo.PALABRAS || clasificador == null) return
+        if (clasificador == null) return
         errorDetectorCara?.let {
             b.textoReconocido.textSize = 14f
             b.textoReconocido.text = it
@@ -548,14 +420,14 @@ class GestoFragment : Fragment() {
         val suave = ContextCompat.getColor(requireContext(), R.color.ink_soft)
         when {
             r.grabando -> {
-                mostrandoPalabra = false
+                mostrandoSena = false
                 b.textoReconocido.setText(R.string.gesto_palabras_viendo)
                 b.textoReconocido.setTextColor(ContextCompat.getColor(requireContext(), R.color.ink))
                 b.textoReconocido.textSize = 26f
                 b.textoConfianza.setText(R.string.gesto_palabras_baja_manos)
-                b.barraMantener.progress = (r.duracionMs * 100 / DURACION_TIPICA_PALABRA_MS).toInt().coerceIn(0, 95)
+                b.barraMantener.progress = (r.duracionMs * 100 / DURACION_TIPICA_SENA_MS).toInt().coerceIn(0, 95)
             }
-            mostrandoPalabra -> Unit          // se deja la última palabra hasta que empiece otra seña
+            mostrandoSena -> Unit             // se deja la última seña hasta que empiece otra
             hayMano && !hayCara -> {
                 b.textoReconocido.setText(R.string.gesto_palabras_muestra_cara)
                 b.textoReconocido.setTextColor(suave)
@@ -573,21 +445,28 @@ class GestoFragment : Fragment() {
         }
     }
 
-    /** La seña terminó: se muestra la palabra (y se escribe en la frase) o, si el modelo duda, las opciones. */
-    private fun mostrarPalabra(c: ClasificadorSenas, mejores: List<Int>, p: FloatArray) {
+    /** La seña terminó: se muestra (y se escribe en la frase) o, si el modelo duda, se muestran las opciones. */
+    private fun mostrarSena(c: ClasificadorSenas, mejores: List<Int>, p: FloatArray) {
         val b = _binding ?: return
-        if (modo != Modo.PALABRAS || mejores.isEmpty()) return
-        mostrandoPalabra = true
+        if (mejores.isEmpty()) return
+        mostrandoSena = true
         b.textoReconocido.textSize = 26f
         val primera = mejores[0]
-        if (p[primera] >= UMBRAL_PALABRA) {
+        if (p[primera] >= UMBRAL_SENA) {
             val e = c.etiquetas[primera]
-            b.textoReconocido.text = DiccionarioRepo.icono(e.clave, false) + " " + e.textoPantalla
+            // Las letras y los números se muestran solos; las palabras, con su dibujo del diccionario
+            b.textoReconocido.text =
+                if (esLetraONumero(e.clave)) e.textoPantalla
+                else DiccionarioRepo.icono(e.clave, false) + " " + e.textoPantalla
             b.textoReconocido.setTextColor(ContextCompat.getColor(requireContext(), R.color.ink))
+            // «¿o era …?»: la segunda opción del modelo si también es probable o, si no, la seña que se hace
+            // con la misma forma de mano (2 y V, 3 y W, N y Ñ…: ver SenasParecidas)
             val segunda = mejores.getOrNull(1)
-            b.textoConfianza.text = if (segunda != null && p[segunda] >= UMBRAL_OTRA_OPCION) {
+            val otra = if (segunda != null && p[segunda] >= UMBRAL_OTRA_OPCION) segunda
+                else SenasParecidas.alternativa(primera, c.etiquetas.map { it.clave }, p)
+            b.textoConfianza.text = if (otra != null) {
                 getString(R.string.gesto_confianza, (p[primera] * 100).toInt()) + " · " +
-                    getString(R.string.gesto_palabras_o_era, c.etiquetas[segunda].textoPantalla)
+                    getString(R.string.gesto_palabras_o_era, c.etiquetas[otra].textoPantalla)
             } else {
                 getString(R.string.gesto_confianza, (p[primera] * 100).toInt())
             }
@@ -604,7 +483,10 @@ class GestoFragment : Fragment() {
         }
     }
 
-    /** Letras y números sueltos se pegan (H-O-L-A → "HOLA"); las palabras se separan con espacio. */
+    /** Una letra (A, Ñ…) o un número (0…10): se muestran sin dibujo y en la frase se pegan entre sí. */
+    private fun esLetraONumero(clave: String) = clave.length == 1 || clave.all { it.isDigit() }
+
+    /** Letras y números de un solo carácter se pegan (H-O-L-A → "HOLA"); lo demás se separa con espacio. */
     private fun mostrarFrase() {
         val b = _binding ?: return
         if (tokens.isEmpty()) {
@@ -765,11 +647,11 @@ class GestoFragment : Fragment() {
         private const val MUESTRAS_POR_TOMA = 100
         private const val INTERVALO_MUESTRAS_MS = 100L
 
-        /** Modo Palabras: confianza mínima para escribir la palabra en la frase. */
-        private const val UMBRAL_PALABRA = 0.5f
+        /** Confianza mínima para escribir la seña en la frase. */
+        private const val UMBRAL_SENA = 0.5f
         /** Si la segunda opción tiene al menos esta confianza, se muestra («¿o era…?»). */
         private const val UMBRAL_OTRA_OPCION = 0.15f
         /** Para la barra mientras se hace la seña (las señas de los videos duran unos 3 s). */
-        private const val DURACION_TIPICA_PALABRA_MS = 3000L
+        private const val DURACION_TIPICA_SENA_MS = 3000L
     }
 }

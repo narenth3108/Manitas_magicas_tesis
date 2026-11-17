@@ -12,7 +12,8 @@ import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
 /**
  * Envuelve a MediaPipe Hand Landmarker: recibe cuadros de la cámara y avisa dónde están
  * los 21 puntos de cada mano (muñeca, nudillos, puntas de los dedos...). Busca hasta DOS manos:
- * las letras y los números usan una ([ResultadoManos.principal]); muchas palabras usan las dos.
+ * las letras y los números usan una; muchas palabras usan las dos. [ResultadoManos.principal] es la
+ * mano más grande (la usa el modo recolección).
  *
  * Funciona en modo LIVE_STREAM: se le entrega el cuadro con [detectar] y el resultado llega
  * después, en OTRO hilo, a [alResultado] (con la lista vacía si en ese cuadro no hay manos).

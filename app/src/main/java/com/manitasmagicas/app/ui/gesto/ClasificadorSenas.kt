@@ -10,21 +10,21 @@ import java.nio.ByteOrder
 /**
  * El "cerebro" de Seña a texto: un modelo de TensorFlow Lite pequeño, que se ejecuta con el
  * intérprete de TensorFlow Lite para Java (org.tensorflow.lite.Interpreter) desde Kotlin.
- * Recibe números que describen la mano y devuelve una probabilidad por cada seña que conoce.
+ * Recibe números que describen la seña y devuelve una probabilidad por cada seña que conoce.
  *
- * Hay un modelo por modo de la pantalla, cada uno en su carpeta de assets:
- *  - gesto/letras/    letras del alfabeto manual        entrada: 63 números de UN cuadro ([CaracteristicasMano])
- *  - gesto/numeros/   números del 0 al 10               entrada: 63 números de UN cuadro
- *  - gesto/palabras/  palabras del diccionario          entrada: la seña completa, 32 cuadros × 138 números
- *                                                       ([CaracteristicasSecuencia])
- * En cada carpeta van tres archivos, que se generan con el script de entrenamiento
- * (carpeta entrenamiento_gesto/ del repositorio):
+ * La app usa UN modelo para las 171 señas del diccionario (27 letras, los números del 0 al 10 y
+ * 133 palabras), en la carpeta de assets gesto/senas/. Su entrada es la seña completa: 32 cuadros
+ * × 138 números ([CaracteristicasSecuencia]). La clase también acepta modelos de un solo cuadro
+ * (entrada [1, n]).
+ *
+ * En la carpeta van tres archivos, que se generan con el script de entrenamiento
+ * (entrenamiento_gesto/entrenar_senas.py del repositorio):
  *  - sena_clasificador.tflite : el modelo
  *  - etiquetas.txt            : una seña por línea, en el MISMO orden que las salidas del modelo.
  *                               Formato:  clave|texto que se ve en pantalla|texto que entra a la frase
- *  - modelo_info.json         : estado del modelo (prueba_tecnica / sin_validar / validado)
+ *  - modelo_info.json         : datos del modelo (tipo, tamaño de la entrada, precisión, fecha)
  *
- * Para cambiar un modelo basta reemplazar esos tres archivos: no hay que tocar el código.
+ * Para cambiar el modelo basta reemplazar esos tres archivos: no hay que tocar el código.
  */
 class ClasificadorSenas private constructor(
     private val interprete: Interpreter,
@@ -35,7 +35,7 @@ class ClasificadorSenas private constructor(
 
     data class Etiqueta(val clave: String, val textoPantalla: String, val textoFrase: String)
 
-    /** estado: "prueba_tecnica" | "sin_validar" | "validado" */
+    /** Lo que dice modelo_info.json (solo informativo). */
     data class InfoModelo(val estado: String, val descripcion: String)
 
     class ErrorModelo(mensaje: String) : Exception(mensaje)
@@ -50,8 +50,6 @@ class ClasificadorSenas private constructor(
 
     /** Cuántos números recibe [clasificar]. */
     val tamanoEntrada: Int = pasos * porPaso
-
-    val esModeloValidado: Boolean get() = info.estado == "validado"
 
     /**
      * @param caracteristicas [tamanoEntrada] números (si el modelo es de secuencias, los cuadros van uno tras otro)
@@ -82,24 +80,22 @@ class ClasificadorSenas private constructor(
     }
 
     companion object {
-        const val CARPETA_LETRAS = "gesto/letras"
-        const val CARPETA_NUMEROS = "gesto/numeros"
-        const val CARPETA_PALABRAS = "gesto/palabras"
+        /** El modelo de Seña a texto: letras, números y palabras. */
+        const val CARPETA_SENAS = "gesto/senas"
         private const val ARCHIVO_MODELO = "sena_clasificador.tflite"
         private const val ARCHIVO_ETIQUETAS = "etiquetas.txt"
         private const val ARCHIVO_INFO = "modelo_info.json"
 
         /**
-         * @param carpeta carpeta de assets con los tres archivos del modelo
-         *                ([CARPETA_LETRAS], [CARPETA_NUMEROS] o [CARPETA_PALABRAS])
-         * @param tamanoEsperado cuántos números debe recibir el modelo (63 para letras y números,
-         *                [CaracteristicasSecuencia.TAMANO_ENTRADA] para palabras)
+         * @param carpeta carpeta de assets con los tres archivos del modelo ([CARPETA_SENAS])
+         * @param tamanoEsperado cuántos números debe recibir el modelo
+         *                ([CaracteristicasSecuencia.TAMANO_ENTRADA] para el modelo de la app)
          * @throws ErrorModelo con un mensaje claro si falta algún archivo o no encajan entre sí
          */
         fun cargar(
             context: Context,
             carpeta: String,
-            tamanoEsperado: Int = CaracteristicasMano.TAMANO
+            tamanoEsperado: Int = CaracteristicasSecuencia.TAMANO_ENTRADA
         ): ClasificadorSenas {
             val assets = context.applicationContext.assets
 
@@ -128,12 +124,11 @@ class ClasificadorSenas private constructor(
             val info = try {
                 val json = JSONObject(assets.open("$carpeta/$ARCHIVO_INFO").bufferedReader().use { it.readText() })
                 InfoModelo(
-                    estado = json.optString("estado", "sin_validar"),
+                    estado = json.optString("estado", ""),
                     descripcion = json.optString("descripcion", "")
                 )
             } catch (e: Exception) {
-                // Sin modelo_info.json se asume lo más prudente: no está validado
-                InfoModelo("sin_validar", "")
+                InfoModelo("", "")            // modelo_info.json es opcional
             }
 
             // TensorFlow Lite necesita el modelo en un buffer "directo"

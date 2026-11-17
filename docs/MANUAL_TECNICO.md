@@ -34,7 +34,7 @@
 | Gradle | 8.13 (definido en `gradle/wrapper/gradle-wrapper.properties`) |
 | Android SDK | compileSdk 34 · targetSdk 34 · minSdk 24 (Android 7.0) |
 | Kotlin | 1.9.24 (JVM 1.8) |
-| Python (solo para entrenar los modelos) | 3.10 o superior, con `tensorflow>=2.16`, `tf_keras` (para exportar el modelo de palabras), `mediapipe>=0.10.29`, `opencv-python` y `numpy>=1.26` |
+| Python (solo para entrenar los modelos) | 3.10 o superior, con `tensorflow>=2.16`, `tf_keras` (para exportar el modelo de señas), `mediapipe>=0.10.29`, `opencv-python` y `numpy>=1.26` |
 
 **Dependencias principales** (`app/build.gradle.kts`): AndroidX Navigation 2.7.7, Room 2.6.1, Lifecycle 2.8.4, Material Components 1.12.0, CameraX 1.3.4, MediaPipe Tasks Vision 0.10.29, TensorFlow Lite 2.16.1 y JUnit 4.13.2.
 
@@ -73,7 +73,7 @@
 <p align="center"><img src="img/diagramas/arquitectura.png" width="700" alt="Arquitectura"/></p>
 
 - **Presentación:** una sola actividad (`MainActivity`) con 12 pantallas (fragmentos) manejadas por el *Navigation Component* y *ViewBinding*. La barra inferior es una vista propia; al cambiar de pestaña siempre se vuelve a Inicio antes de navegar, para no acumular historial.
-- **Lógica:** clases que no dependen de la pantalla y por eso se prueban sin celular (`SesionViewModel`, `DiccionarioData`, `VideosSenas`, `Niveles`, `BuscadorPalabras`, `CaracteristicasMano`, `SuavizadoPredicciones`).
+- **Lógica:** clases que no dependen de la pantalla y por eso se prueban sin celular (`SesionViewModel`, `DiccionarioData`, `VideosSenas`, `Niveles`, `BuscadorPalabras`, `CaracteristicasMano`, `CaracteristicasSecuencia`, `SegmentadorSenas`, `SenasParecidas`).
 - **Datos:** Room/SQLite, los 171 videos en `res/raw` y los modelos de IA en `assets/gesto`. Todo está en el celular; la app no pide permiso de internet.
 
 **Mapa de navegación**
@@ -99,7 +99,7 @@ Paquete base: `app/src/main/java/com/manitasmagicas/app/`
 | `ui/diccionario` | `DiccionarioData`, `VideosSenas`, fragmentos de temas, palabras y detalle | 20 temas, 133 palabras más números, vocales y abecedario; relación palabra → video. |
 | `ui/practica` | `PracticaFragment`, `MapaJuegos`, `JuegoFragment`, `JuegoUi`, `Niveles`, `Partida*` | Mapa y cinco juegos; `Niveles.kt` contiene las reglas. En una partida no se repite ninguna seña (ni como respuesta ni como opción) mientras el banco de palabras alcance. |
 | `ui/voz` | `VozFragment`, `BuscadorPalabras`, `CalidadAudio`, `ResultadoVozAdapter` | Reconocimiento de voz, búsqueda de palabras y aviso de ruido. |
-| `ui/gesto` | `GestoFragment`, `DetectorManos`, `DetectorCara`, `CaracteristicasMano`, `CaracteristicasSecuencia`, `SegmentadorSenas`, `ClasificadorSenas`, `SuavizadoPredicciones`, `SkeletonOverlayView`, `RecolectorMuestras` | Cámara, MediaPipe (manos y cara), clasificadores de letras, números y palabras, estabilización y modo de recolección. |
+| `ui/gesto` | `GestoFragment`, `DetectorManos`, `DetectorCara`, `CaracteristicasMano`, `CaracteristicasSecuencia`, `SegmentadorSenas`, `ClasificadorSenas`, `SenasParecidas`, `SkeletonOverlayView`, `RecolectorMuestras` | Cámara, MediaPipe (manos y cara), modelo único de las 171 señas, señas parecidas y modo de recolección. |
 | `ui/sesion` | `SesionViewModel` | Acceso único a la base de datos desde las pantallas. |
 | `ui/db` | `AppDatabase`, `Entidades`, `Daos` | Base de datos Room. |
 
@@ -138,6 +138,7 @@ La base de datos está en la **versión 4**. La migración `MIGRACION_3_4` (en `
 6. Al abrirse, la app registra cada video de `VideosSenas.kt` en la tabla `sena_video` como `validado`, con el nombre de la experta (Ixchel Natali Ulcue Cardona) y la fecha de validación (22 de julio de 2026), constantes `EXPERTA` y `FECHA_VALIDACION` de `AppDatabase.kt`. Si agregas una seña nueva que la experta todavía no ha revisado, ajusta esas constantes o el estado en `registrarVideos`. Una fila `validado` nunca se sobrescribe.
 7. Ejecuta las pruebas: `DiccionarioTest` avisa si alguna palabra quedó sin video o si sobra un video.
 8. Si la palabra se dice distinto en voz alta, agrégala a la tabla `COMO_SE_DICE` de `BuscadorPalabras.kt` (por ejemplo, `"doctor" to "Médico"`).
+9. Para que **Seña a texto** también la reconozca, vuelve a entrenar el modelo con `python extraer_senas.py` y `python entrenar_senas.py` (ver la [sección 9](#9-módulo-seña--texto)).
 
 ---
 
@@ -154,59 +155,36 @@ La base de datos está en la **versión 4**. La migración `MIGRACION_3_4` (en `
 
 ## 9. Módulo seña → texto
 
-**Cadena de procesamiento (letras y números):** CameraX → MediaPipe Hand Landmarker (21 puntos por mano, hasta dos manos, confianza 0,5, modo de transmisión en vivo; se usa la mano que se ve más grande) → `CaracteristicasMano` (63 números: se resta la muñeca y se divide por la distancia muñeca–base del dedo medio) → `ClasificadorSenas` (perceptrón multicapa 63 → 128 → 64 → N en TensorFlow Lite) → `SuavizadoPredicciones` (suavizado exponencial α = 0,45, umbral 0,75 y 1 s de espera) → texto.
+Un solo modo y un solo modelo para las **171 señas del diccionario**: las 27 letras del alfabeto manual (A–Z y Ñ, incluidas la J, la Ñ, la S, la X y la Z, que llevan movimiento), los números del 0 al 10 y las 133 palabras. El niño no elige nada antes: hace la seña y baja las manos.
 
-**Tres modos, tres modelos.** Arriba de la cámara, el niño elige **🔤 Letras**, **🔢 Números** o **🗣️ Palabras**. Cada modo carga su propio modelo desde `assets/gesto/letras/`, `assets/gesto/numeros/` o `assets/gesto/palabras/` (`ClasificadorSenas.cargar(context, carpeta, tamañoEsperado)`, que usa el intérprete de TensorFlow Lite para Java, `org.tensorflow.lite.Interpreter`, desde Kotlin); al cambiar de modo se cierra el modelo anterior y se reinicia el suavizado. Se separaron porque algunas letras y números tienen casi la misma forma de mano (2 y V, 0 y O, 3 y W): en un solo modelo de 33 clases la prueba de estrés bajaba a 95,2 % por esas confusiones; separados, sube a 98,9 % (números) y 99,8 % (letras).
+**Cadena de procesamiento:** CameraX → MediaPipe Hand Landmarker (hasta dos manos, con su lado: izquierda o derecha; confianza 0,5; modo de transmisión en vivo) + MediaPipe Face Detector (`DetectorCara`, `assets/gesto/face_detection_short_range.tflite`, suavizado y con memoria de 1,5 s por si una mano tapa la cara) → `CaracteristicasSecuencia` (138 números por cuadro) → `SegmentadorSenas` (la seña empieza cuando aparece una mano y termina tras 0,5 s sin manos; máximo 6 s; mínimo 8 cuadros con mano) → 32 cuadros repartidos de manera pareja → `ClasificadorSenas` (red convolucional en TensorFlow Lite, entrada [1, 32, 138], 171 salidas, ejecutada con el intérprete de TensorFlow Lite para Java, `org.tensorflow.lite.Interpreter`, desde Kotlin) → seña.
 
-| Modelo | Señas | Muestras (entren. / valid.) | Precisión en validación | Prueba de estrés |
-|---|---|:-:|:-:|:-:|
-| Letras | 22: A B C D E F G H I K L M N O P Q R T U V W Y | 804 / 270 | 100 % | 99,8 % |
-| Números | 11: del 0 al 10 | 397 / 131 | 100 % | 98,9 % |
+- **Los 138 números de cada cuadro.** Para cada mano (69): si está (1/0); la posición de la muñeca y de la punta del índice respecto al centro de la cara, en anchos de cara; el tamaño de la mano respecto a la cara; y la forma de la mano (los 63 números de `CaracteristicasMano`: se resta la muñeca y se divide por la distancia muñeca–base del dedo medio). Medir respecto a la cara hace que no importe dónde esté el niño en la imagen ni qué tan cerca esté del celular. `CaracteristicasSecuencia.kt` tiene un gemelo en Python (`caracteristicas_secuencia.py`) y `CaracteristicasSecuenciaTest` comprueba que coincidan.
+- **El modelo.** Conv1D 128 (5) → Conv1D 128 (5) → MaxPool → Conv1D 160 (3) → MaxPool → Dense 192 → softmax con 171 salidas (unos 2 MB, en `assets/gesto/senas/` con `etiquetas.txt` y `modelo_info.json`). Se entrenó con los 171 videos de la app: cada seña se multiplicó 400 veces con variaciones realistas (espejo, giro de ±12°, brazos más cortos y manos más pequeñas, otra velocidad y otro número de cuadros por segundo, cuadros sin mano, temblor y las manos bajando al final), en total 68 400 secuencias.
+- **Resultado.** Con las señas originales y con la validación (5 130 secuencias) acierta el 100 %. En la prueba de estrés, con variaciones más fuertes que las del entrenamiento, acierta el 99,3 % (38 errores en 5 130 secuencias) y la seña correcta queda entre las tres más probables en el 99,98 %. Las letras con movimiento (J, Ñ, S, X y Z) acertaron 30 de 30 cada una. Simulando el celular (cara cuadro a cuadro, 30, 15 y 10 cuadros por segundo, imagen normal y en espejo) acierta las 171. En el computador clasifica una seña en 0,24 ms.
 
-<p align="center"><img src="img/diagramas/matriz_confusion_senas.png" width="680" alt="Matrices de confusión de la prueba de estrés"/></p>
-<p align="center"><sub>Matrices de confusión de la prueba de estrés (porcentaje por fila). Los pocos errores son pares parecidos: 4→9 y 3→8 en números, I→Y y D→O en letras.</sub></p>
+| Señas | Originales | Validación | Prueba de estrés | Top 3 en estrés |
+|---|:-:|:-:|:-:|:-:|
+| Letras (27) | 100 % | 100 % | 98,4 % | 99,9 % |
+| Números (11) | 100 % | 100 % | 96,4 % | 100 % |
+| Palabras (133) | 100 % | 100 % | 99,7 % | 100 % |
+| **Todas (171)** | **100 %** | **100 %** | **99,3 %** | **99,98 %** |
 
-**De dónde salieron los datos:** de los videos de las señas de la app. `extraer_de_videos.py` le pasa MediaPipe a cada cuadro y se queda con los cuadros en que la muñeca está quieta (la seña sostenida). Las letras **J, Ñ, S, X y Z** llevan movimiento y no se incluyeron. Como todos los videos son de **una persona** y hay **una toma por seña**, la validación se hace con el final de cada toma y la precisión es **optimista**; la *prueba de estrés* repite la validación con espejo, giros de hasta ±25° y el doble de ruido. Por eso `modelo_info.json` dice `sin_validar` y la pantalla muestra la etiqueta «🧪 Sin validar». La prueba que falta es con otras personas (niños y adultos) frente al celular.
+<p align="center"><img src="img/diagramas/matriz_confusion_modelo_unico.png" width="600" alt="Matriz de confusión del modelo de Seña a texto"/></p>
+<p align="center"><sub>Matriz de confusión de la prueba de estrés del modelo de Seña a texto (171 señas agrupadas por tema). Los errores más frecuentes fueron N → Ñ (6) y 5 → Amarillo (5): señas con la misma forma de mano.</sub></p>
 
-### Modo Palabras (señas con movimiento)
+- **Señas parecidas.** Algunas señas se hacen con la misma forma de mano: 2, V, 7 y Z; 3, W y 8; 4 y 9; 1 y 6; N y Ñ; 5 y Amarillo. Están en `SenasParecidas.kt`. Cuando el modelo reconoce una de ellas, la pantalla muestra también la parecida más probable («¿o era V?»), para que el niño compruebe cuál quiso hacer.
+- **En pantalla.** Mientras se hace la seña: «👀 Te estoy viendo…». Al bajar las manos, si la confianza es de al menos 50 % se muestra la seña (las palabras con su emoji) y se escribe en la frase; las letras y los números de un carácter se pegan (H-O-L-A → «HOLA») y las palabras se separan con espacio. Si la segunda opción pasa de 15 % o la seña tiene una parecida, se muestra «¿o era …?»; si la confianza no llega a 50 %, «🤔 No estoy seguro» y las tres opciones más probables.
+- **Entrenamiento:** `python extraer_senas.py` y `python entrenar_senas.py` (ver [`entrenamiento_gesto/README.md`](../entrenamiento_gesto/README.md)). Solo hay que reemplazar los tres archivos de `assets/gesto/senas/` y volver a compilar; no se toca código.
 
-Las palabras casi siempre llevan movimiento, muchas usan las dos manos y se hacen en un lugar del cuerpo. Por eso el modelo de palabras no mira un cuadro suelto sino la **seña completa**:
+**Historia.** La cadena se comprobó primero con un **modelo de prueba técnica** entrenado con manos sintéticas que contaba dedos (0 a 5; 99,7 % con 6 000 manos sintéticas de validación). Después la pantalla tuvo tres modos con tres modelos: dos perceptrones multicapa que miraban una sola imagen, para 22 letras (99,8 % en la prueba de estrés) y para los números del 0 al 10 (98,9 %), y una red de secuencias para las 133 palabras (99,6 %). Juntar letras y números en un solo perceptrón de 33 clases había bajado la prueba de estrés a 95,2 %, porque con una sola imagen no se distinguen formas de mano casi iguales. La versión final unió todo en el modelo de secuencias, que además ve el movimiento y la posición respecto a la cara; así también reconoce la J, la Ñ, la S, la X y la Z. Los scripts de esos modelos anteriores siguen en `entrenamiento_gesto/` como referencia.
 
-**Cadena de procesamiento:** CameraX → MediaPipe Hand Landmarker (hasta dos manos, con su lado: izquierda o derecha) + MediaPipe Face Detector (`DetectorCara`, `assets/gesto/face_detection_short_range.tflite`, suavizado y con memoria de 1,5 s por si una mano tapa la cara) → `CaracteristicasSecuencia` (138 números por cuadro) → `SegmentadorSenas` (la seña empieza cuando aparece una mano y termina tras 0,5 s sin manos; máximo 6 s; mínimo 8 cuadros con mano) → 32 cuadros repartidos de manera pareja → `ClasificadorSenas` (red convolucional en TensorFlow Lite, entrada [1, 32, 138], una salida por palabra) → palabra.
-
-- **Los 138 números de cada cuadro.** Para cada mano (69): si está (1/0); la posición de la muñeca y de la punta del índice respecto al centro de la cara, en anchos de cara; el tamaño de la mano respecto a la cara; y la forma de la mano (los 63 números de `CaracteristicasMano`). Medir respecto a la cara hace que no importe dónde esté el niño en la imagen ni qué tan cerca esté del celular. `CaracteristicasSecuencia.kt` tiene un gemelo en Python (`caracteristicas_secuencia.py`) y `CaracteristicasSecuenciaTest` comprueba que coincidan.
-- **El modelo.** Conv1D 128 (5) → Conv1D 128 (5) → MaxPool → Conv1D 160 (3) → MaxPool → Dense 192 → softmax con 133 salidas (unos 2 MB). Se entrenó con los 133 videos de palabras: cada seña se multiplicó 260 veces con variaciones realistas (espejo, giro de ±12°, brazos más cortos y manos más pequeñas, otra velocidad y otro número de cuadros por segundo, cuadros sin mano, temblor y las manos bajando al final).
-- **Resultado.** Con las señas originales acierta el 100 % (133 de 133) y en la prueba de estrés, con variaciones más fuertes que las del entrenamiento, el 99,6 % (top 3: 100 %). Simulando el celular (cara cuadro a cuadro, 30, 15 y 10 cuadros por segundo, imagen normal y en espejo) también acierta las 133. Como en letras y números, todo sale de **una persona y una toma por palabra**: el modelo queda «Sin validar» hasta medirlo con otras personas.
-
-<p align="center"><img src="img/diagramas/matriz_confusion_palabras.png" width="560" alt="Matriz de confusión del modelo de palabras"/></p>
-<p align="center"><sub>Matriz de confusión de la prueba de estrés del modelo de palabras (133 palabras agrupadas por tema). Los puntos coral son los 16 errores en 3 990 secuencias.</sub></p>
-
-- **En pantalla.** Mientras se hace la seña: «👀 Te estoy viendo…». Al bajar las manos, si la confianza es de al menos 50 % se muestra la palabra con su emoji y se escribe en la frase (si la segunda opción pasa de 15 %, se muestra «¿o era …?»); si no, «🤔 No estoy seguro» y las tres opciones más probables.
-- **Entrenamiento:** `python extraer_palabras.py` y `python entrenar_palabras.py` (ver [`entrenamiento_gesto/README.md`](../entrenamiento_gesto/README.md)).
-
-**Historia:** antes de tener datos reales, la cadena se comprobó con un **modelo de prueba técnica** entrenado con manos sintéticas que contaba dedos (0 a 5; 99,7 % con 6 000 manos sintéticas de validación). Ya no va dentro de la app.
-
-**Modo de recolección de muestras (para entrenar con señas reales):**
+**Modo de recolección de muestras:**
 1. En la pantalla de la cámara, **mantén presionado el título «Seña a texto 📷»** hasta que aparezca el panel 🔬.
-2. Escribe el nombre de la seña **igual que en `etiquetas.txt`** (por ejemplo `A` o `5`), toca **Grabar** y haz la seña moviendo un poco la mano y el ángulo. Se guardan 100 muestras, una cada 100 ms.
-3. Graba al menos 3 tomas por seña, idealmente con varias personas.
-4. **Enviar CSV** comparte el archivo. Solo contiene números de los puntos de la mano, nunca fotos ni video.
+2. Escribe el nombre de la seña (por ejemplo `A` o `5`), toca **Grabar** y haz la seña moviendo un poco la mano y el ángulo. Se guardan 100 muestras, una cada 100 ms.
+3. **Enviar CSV** comparte el archivo. Solo contiene números de los puntos de la mano (la forma de la mano, un cuadro a la vez), nunca fotos ni video.
 
-**Entrenamiento:** sigue las instrucciones de [`entrenamiento_gesto/README.md`](../entrenamiento_gesto/README.md):
-
-```bash
-cd entrenamiento_gesto
-pip install -r requirements.txt
-python entrenar_desde_videos.py        # muestras desde los videos + los dos modelos (así se hicieron)
-
-# Con muestras nuevas grabadas en la app (juntas con las de los videos):
-python entrenar_clasificador.py --muestras muestras/letras.csv mis_letras.csv --salida ../app/src/main/assets/gesto/letras
-python entrenar_clasificador.py --muestras muestras/numeros.csv mis_numeros.csv --salida ../app/src/main/assets/gesto/numeros --validado-por "Nombre de la experta"
-```
-
-Cada modelo queda como `sena_clasificador.tflite`, `etiquetas.txt` y `modelo_info.json` en su carpeta de `app/src/main/assets/gesto/`. Solo hay que volver a compilar la app; no se toca código.
-
-> Los clasificadores de letras y números miran **una sola imagen**; las palabras usan el modelo de secuencias descrito arriba. El modo recolección graba un cuadro a la vez, así que por ahora solo sirve para letras y números.
+Estas muestras sirven para estudiar la forma de la mano de otras personas; el modelo de la app se entrena con las secuencias de los videos.
 
 ---
 
@@ -217,15 +195,16 @@ En Android Studio: clic derecho en `app/src/test` → **Run Tests**. No necesita
 | Clase | N.º | Qué verifica |
 |---|:-:|---|
 | `CaracteristicasManoTest` | 7 | Que las 63 características sean iguales en Kotlin y en Python. |
-| `CaracteristicasSecuenciaTest` | 7 | Que los 138 números por cuadro del modo Palabras sean iguales en Kotlin y en Python, y que el remuestreo a 32 cuadros coincida. |
+| `CaracteristicasSecuenciaTest` | 7 | Que los 138 números por cuadro de Seña a texto sean iguales en Kotlin y en Python, y que el remuestreo a 32 cuadros coincida. |
 | `SegmentadorSenasTest` | 5 | Que la seña empiece al aparecer las manos, termine al bajarlas, no se corte por un cuadro perdido e ignore movimientos muy cortos. |
-| `SuavizadoPrediccionesTest` | 7 | Que una seña solo se escriba cuando está estable y que no se repita. |
+| `SenasParecidasTest` | 5 | Que los grupos de señas parecidas sean simétricos y que el «¿o era …?» elija la parecida más probable. |
+| `SuavizadoPrediccionesTest` | 7 | Que una seña solo se escriba cuando está estable y que no se repita (clase de los modelos de una sola imagen, que se conserva). |
 | `DiccionarioTest` | 9 | 20 temas y 133 palabras sin repetir, con ícono y video, y nombres de archivo válidos. |
 | `BuscadorPalabrasTest` | 11 | Que frases de ejemplo encuentren las palabras correctas y que «Escuché» muestre la frase correcta. |
 | `CalidadAudioTest` | 6 | Cuándo Voz a seña pide «Repite, no se escuchó muy bien» (ruido de fondo, voz débil, confianza baja). |
 | `JuegosTest` | 28 | Preguntas, estrellas y desbloqueos de los cinco juegos, y que en una partida no se repitan señas. |
 | `MotivacionSenasTest` | 8 | Mensajes y metas de la tarjeta de Inicio. |
-| **Total** | **88** | |
+| **Total** | **93** | |
 
 ---
 

@@ -9,8 +9,8 @@ import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.facedetector.FaceDetector
 
 /**
- * Busca la cara en el cuadro (MediaPipe Face Detector). Solo lo usa el modo Palabras: la cara es la
- * referencia para saber DÓNDE se hace la seña (en la boca, en la frente, en el pecho...).
+ * Busca la cara en el cuadro (MediaPipe Face Detector). La cara es la referencia para saber DÓNDE
+ * se hace la seña (en la boca, en la frente, en el pecho...).
  *
  * Es el mismo modelo con el que se sacaron los datos de entrenamiento de los videos
  * (assets/gesto/face_detection_short_range.tflite, unos 230 kB, viene con la app).

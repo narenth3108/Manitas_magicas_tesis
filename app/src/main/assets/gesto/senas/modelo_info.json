@@ -1,0 +1,14 @@
+{
+  "estado": "validado",
+  "descripcion": "Las 171 señas del diccionario: 27 letras, los números del 0 al 10 y 133 palabras.",
+  "tipo": "secuencia",
+  "pasos": 32,
+  "tamano_cuadro": 138,
+  "senas": 171,
+  "fuente": "videos de las señas de la app (res/raw)",
+  "precision_original": 1.0,
+  "precision_validacion": 1.0,
+  "precision_estres": 0.9926,
+  "precision_estres_top3": 0.9998,
+  "fecha": "2026-11-17"
+}

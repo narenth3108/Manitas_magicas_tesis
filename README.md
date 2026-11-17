@@ -12,9 +12,9 @@
 ![TensorFlow Lite](https://img.shields.io/badge/TensorFlow%20Lite-2.16.1-FF6F00?logo=tensorflow&logoColor=white)
 ![Room](https://img.shields.io/badge/Room-2.6.1-4285F4)
 ![Señas](https://img.shields.io/badge/se%C3%B1as%20LSC-171-8B5CF6)
-![Pruebas](https://img.shields.io/badge/pruebas%20unitarias-66-2EA44F)
+![Pruebas](https://img.shields.io/badge/pruebas%20unitarias-93-2EA44F)
 
-[Manual de usuario](docs/MANUAL_DE_USUARIO.md) · [Manual técnico](docs/MANUAL_TECNICO.md) · [Vocabulario](docs/VOCABULARIO.md) · [Entrenamiento del modelo](entrenamiento_gesto/README.md)
+[Manual de instalación](docs/MANUAL_DE_INSTALACION.md) · [Manual de usuario](docs/MANUAL_DE_USUARIO.md) · [Manual técnico](docs/MANUAL_TECNICO.md) · [Vocabulario](docs/VOCABULARIO.md) · [Entrenamiento del modelo](entrenamiento_gesto/README.md)
 
 </div>
 
@@ -45,7 +45,7 @@ Manitas Mágicas busca reducir las barreras de comunicación entre los niños co
 | 📖 **Diccionario** | 171 señas en video organizadas en 20 temas: temas → palabras → video de la seña (se ve una vez; el botón «Repetir seña» la muestra otra vez). Funciona sin internet. |
 | 🧩 **Práctica y memoria** | 5 juegos con 3 niveles de dificultad cada uno (15 niveles), estrellas y desbloqueo progresivo. En una partida no se repiten las señas. |
 | 🎤 **Voz → seña** | El adulto dice una palabra o una frase corta y la app muestra el video de cada seña, en el orden en que se dijeron. Si hay ruido, avisa «Repite, no se escuchó muy bien». |
-| ✋ **Seña → texto** | La cámara detecta las manos con MediaPipe (21 puntos por mano) y un modelo de TensorFlow Lite convierte la seña en texto. Tiene tres modos: **letras** (22 letras del alfabeto manual), **números** (0 a 10) y **palabras** (las 133 palabras del diccionario, con movimiento y con una o dos manos). |
+| ✋ **Seña → texto** | La cámara detecta las manos (21 puntos por mano) y la cara con MediaPipe, y un solo modelo de TensorFlow Lite convierte la seña en texto. Reconoce las **171 señas del diccionario** sin elegir modo: las **27 letras** del alfabeto manual (también J, Ñ, S, X y Z, que llevan movimiento), los **números del 0 al 10** y las **133 palabras**. |
 
 ## 🖼️ Capturas
 
@@ -84,9 +84,9 @@ Cada juego tiene los niveles **Fácil, Medio y Difícil**. Terminar un nivel da 
 | Room (SQLite) | 2.6.1 | Perfil, palabras aprendidas, progreso en los juegos y estado de los videos |
 | CameraX | 1.3.4 | Cámara del módulo seña → texto |
 | MediaPipe Tasks Vision | 0.10.29 | Detección de los 21 puntos de cada mano y de la cara |
-| TensorFlow Lite | 2.16.1 | Modelos de letras y números (perceptrón multicapa) y de palabras (red convolucional sobre la secuencia de cuadros), ejecutados con el intérprete de TensorFlow Lite para Java desde Kotlin |
+| TensorFlow Lite | 2.16.1 | Modelo de seña → texto (red convolucional sobre la secuencia de cuadros, 171 señas), ejecutado con el intérprete de TensorFlow Lite para Java desde Kotlin |
 | SpeechRecognizer de Android | — | Reconocimiento de voz en español de Colombia |
-| JUnit | 4.13.2 | 88 pruebas unitarias |
+| JUnit | 4.13.2 | 93 pruebas unitarias |
 | Python + TensorFlow + MediaPipe | 3.10+ · ≥ 2.16 · ≥ 0.10.29 | Muestras desde los videos y entrenamiento ([`entrenamiento_gesto`](entrenamiento_gesto)) |
 
 ## 🏗️ Arquitectura
@@ -116,8 +116,8 @@ Manitas_magicas_tesis/
 │       │   │       ├── sesion/          SesionViewModel
 │       │   │       └── db/              Base de datos Room (versión 4)
 │       │   ├── res/raw/                 171 videos de las señas (sena_*.mp4)
-│       │   └── assets/gesto/            Modelos de MediaPipe (manos y cara) y los clasificadores letras/, numeros/ y palabras/
-│       └── test/                        88 pruebas unitarias (JUnit)
+│       │   └── assets/gesto/            Modelos de MediaPipe (manos y cara) y el clasificador de señas (senas/)
+│       └── test/                        93 pruebas unitarias (JUnit)
 ├── entrenamiento_gesto/                 Scripts de Python: muestras desde los videos y entrenamiento
 ├── docs/                                Manuales, vocabulario, capturas y diagramas
 ├── build.gradle.kts · settings.gradle.kts · gradle.properties
@@ -135,16 +135,16 @@ Manitas_magicas_tesis/
 4. Espera a que termine **Gradle Sync**. La primera compilación descarga sola el modelo de MediaPipe (`hand_landmarker.task`, ~8 MB).
 5. Conecta un celular Android con la depuración USB activada y dale **▶ Run**.
 
-Para generar el instalador: **Build → Build App Bundle(s) / APK(s) → Build APK(s)**. Los pasos completos, cómo agregar señas y cómo entrenar el modelo están en el [manual técnico](docs/MANUAL_TECNICO.md).
+Para generar el instalador: **Build → Build App Bundle(s) / APK(s) → Build APK(s)**. Cómo instalar la app en un celular (con el APK o desde el código) está en el [manual de instalación](docs/MANUAL_DE_INSTALACION.md); cómo usarla, en el [manual de usuario](docs/MANUAL_DE_USUARIO.md); y cómo agregar señas y entrenar el modelo, en el [manual técnico](docs/MANUAL_TECNICO.md).
 
 ## 📊 Estado del proyecto
 
 - ✅ Registro, inicio, diccionario con 171 señas, 5 juegos con 3 niveles y voz → seña: implementados y probados en un celular real.
 - ✅ Videos de las señas validados el 22 de julio de 2026 por la docente Ixchel Natali Ulcue Cardona, especialista en educación.
 - ✅ Cadena completa de seña → texto (cámara, MediaPipe, clasificador y estabilización) probada en un celular real.
-- ✅ Seña → texto reconoce **22 letras** del alfabeto manual y los **números del 0 al 10** con dos clasificadores entrenados a partir de los videos de las señas de la app (ver [`entrenamiento_gesto`](entrenamiento_gesto/README.md)).
-- ✅ Seña → texto reconoce las **133 palabras del diccionario** con un modelo de secuencias que mira la seña completa: las dos manos y dónde están respecto a la cara, desde que aparecen hasta que se bajan.
-- ✅ Los tres modelos de seña → texto (letras, números y palabras) ya están validados. Las letras con movimiento (J, Ñ, S, X, Z) quedan como trabajo futuro.
+- ✅ Seña → texto reconoce las **171 señas del diccionario** en un solo modo y con un solo modelo: las 27 letras del alfabeto manual (con J, Ñ, S, X y Z), los números del 0 al 10 y las 133 palabras. El modelo mira la seña completa (las dos manos y dónde están respecto a la cara, desde que aparecen hasta que se bajan) y se entrenó con los videos de las señas de la app (ver [`entrenamiento_gesto`](entrenamiento_gesto/README.md)).
+- ✅ El modelo de seña → texto está validado.
+- ✅ Aplicación terminada. Manuales de [instalación](docs/MANUAL_DE_INSTALACION.md), de [uso](docs/MANUAL_DE_USUARIO.md) y [técnico](docs/MANUAL_TECNICO.md) en la carpeta `docs/`.
 - 📝 La aplicación se valida mediante juicio de expertos en LSC, educación inclusiva e ingeniería de software (23 ítems Likert en seis dimensiones).
 
 ## 🙌 Créditos
