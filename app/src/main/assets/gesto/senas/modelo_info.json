@@ -1,14 +1,31 @@
 {
   "estado": "validado",
-  "descripcion": "Las 171 señas del diccionario: 27 letras, los números del 0 al 10 y 133 palabras.",
+  "descripcion": "Las 171 señas del diccionario: 27 letras, los números del 0 al 10 y 133 palabras, más la clase «Sin seña».",
   "tipo": "secuencia",
+  "arquitectura": "Conv1D + GRU bidireccional",
+  "clase_sin_sena": "_sin_sena",
+  "umbral_confianza": 0.85,
+  "vistas": 5,
   "pasos": 32,
   "tamano_cuadro": 138,
   "senas": 171,
   "fuente": "videos de las señas de la app (res/raw)",
   "precision_original": 1.0,
-  "precision_validacion": 1.0,
-  "precision_estres": 0.9926,
+  "precision_validacion": 0.9998,
+  "precision_estres": 0.9916,
   "precision_estres_top3": 0.9998,
+  "precision_estres_cinematico": 0.9912,
+  "decision_app": {
+    "total": 1710,
+    "escritas": 1606,
+    "aciertos": 1601,
+    "sin_sena": 0,
+    "duda": 104,
+    "negativos": {
+      "sena": 1,
+      "sin_sena": 96,
+      "duda": 3
+    }
+  },
   "fecha": "2026-11-17"
 }

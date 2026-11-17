@@ -186,7 +186,7 @@ La app reconoce **todas las señas del Diccionario**, sin tener que elegir nada 
 
 **Para deletrear,** haz cada letra y baja la mano antes de la siguiente. Las letras y los números de una cifra seguidos se juntan: H-O-L-A se escribe «HOLA». Las palabras se separan con espacios: «Hola Mamá».
 
-Si la app no está segura, muestra «🤔 No estoy seguro» y las tres señas más parecidas («¿Era …?»). Repite la seña un poco más despacio y de frente.
+La app solo escribe la seña cuando está muy segura. Si no está segura, muestra «🤔 No estoy seguro» y las tres señas más parecidas («¿Era …?»). Si el movimiento no se parece a ninguna seña, dice «No reconocí una seña 🤔» y no escribe nada. En los dos casos, repite la seña un poco más despacio y de frente, con la cara y las manos a la vista.
 
 > 💡 Algunas señas se hacen con la misma forma de la mano, como el **2 y la V**, el **3 y la W** o la **N y la Ñ**. Cuando la app reconoce una de ellas, también muestra la otra («¿o era V?») para que el niño compruebe cuál quiso hacer.
 

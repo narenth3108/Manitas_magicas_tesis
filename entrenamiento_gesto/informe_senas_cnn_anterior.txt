@@ -1,0 +1,48 @@
+Modelo de Seña a texto (171 señas: letras, números y palabras) — entrenado con los videos de la app
+Fecha: 2026-11-17   |   TensorFlow 2.16.2
+
+Señas: 171   |   Entrada: 32 cuadros × 138 números
+Entrenamiento: 68400 secuencias (400 variaciones por seña)
+Tamaño del .tflite: 2001.8 kB
+
+Seña original (sin variaciones):  100.0 %   top 3: 100.0 %
+Validación (otras variaciones):   100.0 %   top 3: 100.0 %
+Prueba de estrés (variaciones más fuertes que las del entrenamiento):
+                                   99.3 %   top 3: 100.0 %
+Diferencia Keras ↔ TFLite: 8.05e-07
+
+Estos números se miden con variaciones de los videos de la app: dicen que el modelo aprendió las señas.
+
+Señas con menos aciertos en la prueba de estrés:
+  N                           76.7 %
+  5                           83.3 %
+  3                           90.0 %
+  Cuello                      93.3 %
+  Verde                       93.3 %
+  W                           93.3 %
+  Pegante                     96.7 %
+  Vaso                        96.7 %
+  Cara                        96.7 %
+  Ojos                        96.7 %
+  Boca                        96.7 %
+  Llamar                      96.7 %
+  Cuidar                      96.7 %
+  Hospital                    96.7 %
+  Blanco                      96.7 %
+
+Confusiones más frecuentes en la prueba de estrés (real → dijo el modelo, veces):
+  N                          → Ñ                          6
+  5                          → Amarillo                   5
+  Cuello                     → Sed                        2
+  Verde                      → 2                          2
+  W                          → 8                          2
+  Pegante                    → E                          1
+  Vaso                       → Participar                 1
+  Cara                       → Cuello                     1
+  Ojos                       → Papá                       1
+  Boca                       → Ojos                       1
+  Llamar                     → Pierna                     1
+  Cuidar                     → Participar                 1
+  Hospital                   → T                          1
+  Blanco                     → A                          1
+  2                          → V                          1

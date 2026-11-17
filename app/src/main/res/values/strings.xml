@@ -69,6 +69,8 @@
 
     <string name="gesto_titulo">Seña a texto 📷</string>
     <string name="gesto_subtitulo">Haz la seña con tu cara a la vista y luego baja las manos 👇</string>
+    <string name="gesto_sin_sena">No reconocí una seña 🤔</string>
+    <string name="gesto_sin_sena_ayuda">Hazla otra vez, con la cara y las manos a la vista</string>
     <string name="gesto_no_seguro">🤔 No estoy seguro</string>
     <string name="gesto_confianza">%1$d%% seguro</string>
     <string name="gesto_frase_vacia">Aquí aparecerá lo que signes ✍️</string>

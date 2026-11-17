@@ -2,33 +2,43 @@
 """
 Entrena el modelo de Seña a texto y lo deja en la app (app/src/main/assets/gesto/senas/).
 
-Es UN solo modelo para las 171 señas del diccionario: 27 letras (con la J, la Ñ, la S, la X y la Z,
-que llevan movimiento), los números del 0 al 10 y 133 palabras. La app ya no pide elegir entre
-letras, números o palabras: la persona hace la seña y baja las manos.
+Es UN solo modelo para las 171 señas del diccionario (27 letras, los números del 0 al 10 y 133 palabras)
+más una clase extra, «Sin seña», para los movimientos que no son ninguna seña (así la app no escribe nada).
 
 Entrada: muestras/senas_crudo.npz (lo genera extraer_senas.py a partir de los videos de la app).
 
 Cómo se entrena:
   1. De cada video se toma la seña: desde el primer cuadro en que aparece una mano hasta el último.
-  2. Como hay UN solo video por seña (una persona, una toma), cada seña se multiplica con
-     variaciones realistas antes de entrenar (ver `variar`): mano izquierda o derecha (espejo),
-     celular un poco girado, otra distancia, brazos más cortos y manos más pequeñas (niños),
-     más rápido o más despacio, cuadros en que MediaPipe pierde la mano, temblor en los puntos y
-     el momento en que se bajan las manos al final.
-  3. Cada seña se convierte en 32 cuadros × 138 números (caracteristicas_secuencia.py, gemelo de
-     CaracteristicasSecuencia.kt) y se entrena una red convolucional en el tiempo (Conv1D).
-  4. Se exporta a TensorFlow Lite y se comprueba que el .tflite da lo mismo que el modelo original.
+  2. Como hay UN solo video por seña, cada seña se multiplica (por defecto 260 veces) combinando:
+       - variaciones realistas de la escena (ver `variar`): otra mano (espejo), celular girado, brazos más
+         cortos y manos de niño, cuadros perdidos, temblor de MediaPipe, manos bajando al final…
+       - el aumento cinemático sobre los vectores ya normalizados (aumento_cinematico.py): tiempo
+         deformado (80 %–120 %, por tramos), desplazamiento de ± 0,15 anchos de cara en la ubicación,
+         rotación 3D de ± 10° y ruido de 0,004 en las manos que están (las ausentes quedan en 0).
+  3. Cada seña son 32 cuadros × 138 números (caracteristicas_secuencia.py, gemelo de
+     CaracteristicasSecuencia.kt). El modelo es Conv1D + GRU bidireccional (--modelo gru, por defecto)
+     o la red convolucional anterior (--modelo cnn), para comparar.
+  4. Se exporta a TensorFlow Lite SOLO con operaciones estándar (TFLITE_BUILTINS, sin Flex): la GRU va
+     "desenrollada" (unroll=True). Se comprueba que el .tflite da lo mismo que el modelo original.
+  5. Se mide también la decisión que toma la app (ver DecisionSena.kt): 5 recortes de la seña, las 5
+     predicciones deben coincidir y la confianza promedio debe pasar el umbral (0,85).
 
 Archivos que deja en la carpeta de la app:
-    sena_clasificador.tflite   el modelo (entrada [1, 32, 138], salida una probabilidad por seña)
-    etiquetas.txt              una seña por línea, en el mismo orden que las salidas del modelo
-    modelo_info.json           datos del modelo (tipo, tamaño de la entrada, precisión, fecha)
+    sena_clasificador.tflite   el modelo (entrada [1, 32, 138], salida una probabilidad por clase)
+    etiquetas.txt              una clase por línea, en el mismo orden que las salidas (la última: Sin seña)
+    modelo_info.json           datos del modelo (tipo, arquitectura, umbral, precisión, fecha)
 Y aquí: informe_senas.txt (precisión y señas que más se confunden).
 
-    python entrenar_senas.py
+    python entrenar_senas.py                       # Conv1D + Bi-GRU, 260 variaciones por seña (el de la app)
+    python entrenar_senas.py --por-sena 50         # la misma red con 50 variaciones por seña
+    python entrenar_senas.py --modelo cnn          # la red convolucional anterior, para comparar
+    python evaluar_modelo.py carpeta1 carpeta2 …   # compara modelos con las mismas pruebas
 
-La precisión que reporta este script se mide con variaciones de los mismos videos: dice si el
-modelo aprendió las señas. La prueba con personas se hace en el celular.
+Con 50 variaciones por seña la red ya mejora a la anterior; con 260 fue mejor en todas las pruebas
+(ver README.md) y el .tflite pesa lo mismo, por eso es la que lleva la app.
+
+La precisión que reporta este script se mide con variaciones de los mismos videos: dice si el modelo
+aprendió las señas, no cómo le va con otras personas. Eso se mide en el celular.
 """
 import argparse
 import datetime
@@ -46,12 +56,17 @@ try:
 except ImportError:
     pass
 
+from aumento_cinematico import aumentar
 from caracteristicas_secuencia import (BASE_DEDO_MEDIO, MANOS, MUNECA, PASOS, POR_MANO, PUNTA_INDICE,
                                         PUNTOS, TAMANO_CUADRO, cuadro, indices_remuestreo)
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 SALIDA_APP = os.path.join(AQUI, "..", "app", "src", "main", "assets", "gesto", "senas")
 ESCALA_MINIMA_PX = 4.0
+
+CLAVE_SIN_SENA = "_sin_sena"          # la última salida del modelo: "no es ninguna seña"
+UMBRAL_CONFIANZA = 0.85               # igual que DecisionSena.UMBRAL_CONFIANZA (Kotlin)
+VISTAS = [(0, 0), (10, 0), (0, 10), (5, 5), (10, 10)]   # % que se quita al comienzo y al final (igual que DecisionSena.VISTAS)
 
 
 # ─────────────────────────── Datos ───────────────────────────
@@ -122,7 +137,7 @@ def secuencia_limpia(sena, ancho, alto):
 
 # ─────────────────────────── Variaciones ───────────────────────────
 
-def variar(sena, ancho, alto, rng, fuerza=1.0):
+def variar(sena, ancho, alto, rng, fuerza=1.0, completa=False):
     """
     Devuelve una versión distinta y realista de la seña, ya convertida en (PASOS, 138).
     fuerza = 1 para entrenar; > 1 para la prueba de estrés (variaciones más grandes que las del entrenamiento).
@@ -201,25 +216,132 @@ def variar(sena, ancho, alto, rng, fuerza=1.0):
 
     f = caracteristicas_px(X.astype(np.float32), Y.astype(np.float32), Z.astype(np.float32), presente,
                            fx.astype(np.float32), fy.astype(np.float32), fw.astype(np.float32))
+    if completa:
+        return f                                   # todos los cuadros (para el aumento cinemático o los recortes)
     return f[indices_remuestreo(len(f))]
 
 
-def conjunto(senas, ancho, alto, por_sena, semilla, fuerza):
+def conjunto(senas, ancho, alto, por_sena, semilla, fuerza, cinematico=True):
+    """Variaciones de cada seña, ya en (PASOS, 138)."""
     rng = np.random.default_rng(semilla)
     Xs = np.empty((len(senas) * por_sena, PASOS, TAMANO_CUADRO), dtype=np.float32)
     ys = np.empty(len(senas) * por_sena, dtype=np.int64)
     i = 0
     for clase, sena in enumerate(senas):
         for _ in range(por_sena):
-            Xs[i] = variar(sena, ancho, alto, rng, fuerza)
+            f = variar(sena, ancho, alto, rng, fuerza, completa=True)
+            Xs[i] = aumentar(f, rng) if cinematico else f[indices_remuestreo(len(f))]
             ys[i] = clase
             i += 1
     return Xs, ys
 
 
+def conjunto_completo(senas, ancho, alto, por_sena, semilla, fuerza):
+    """Variaciones con TODOS sus cuadros (para medir la decisión de la app con 5 recortes)."""
+    rng = np.random.default_rng(semilla)
+    seqs, ys = [], []
+    for clase, sena in enumerate(senas):
+        for _ in range(por_sena):
+            seqs.append(variar(sena, ancho, alto, rng, fuerza, completa=True))
+            ys.append(clase)
+    return seqs, np.array(ys)
+
+
+# ─────────────────────────── Clase «Sin seña» ───────────────────────────
+
+def sin_sena(senas, ancho, alto, cantidad, semilla, fuerza=1.0, completa=False):
+    """
+    Ejemplos de movimientos que NO son una seña, armados con pedazos de los videos:
+      - mezcla: tres pedazos de tres señas distintas pegados (cambios bruscos que ninguna seña tiene);
+      - revoltijo: cuadros sueltos de muchas señas en desorden (formas que saltan sin sentido).
+    No se usan manos quietas: una mano quieta puede ser una letra (A, B, C…).
+    """
+    rng = np.random.default_rng(semilla)
+    salida = []
+    for i in range(cantidad):
+        if i % 2 == 0:
+            partes = []
+            for j in rng.choice(len(senas), 3, replace=False):
+                f = variar(senas[j], ancho, alto, rng, fuerza, completa=True)
+                largo = max(4, int(len(f) * rng.uniform(0.25, 0.4)))
+                inicio = int(rng.integers(0, max(1, len(f) - largo)))
+                partes.append(f[inicio:inicio + largo])
+            f = np.concatenate(partes)
+        else:
+            cuadros = []
+            for j in rng.choice(len(senas), 8, replace=False):
+                g = variar(senas[j], ancho, alto, rng, fuerza, completa=True)
+                cuadros.append(g[rng.integers(0, len(g), size=int(rng.integers(3, 8)))])
+            f = np.concatenate(cuadros)
+            f = f[rng.permutation(len(f))]
+        salida.append(f if completa else aumentar(f, rng))
+    return salida if completa else np.array(salida, dtype=np.float32)
+
+
+# ─────────────────────────── Decisión de la app (5 recortes) ───────────────────────────
+
+def vistas(cuadros):
+    """Los 5 recortes de la seña que usa la app (DecisionSena.VISTAS), cada uno llevado a 32 cuadros."""
+    n = len(cuadros)
+    salida = []
+    for ini, fin in VISTAS:
+        a = n * ini // 100
+        b = n - n * fin // 100
+        if b - a < min(8, n):
+            a, b = 0, n
+        salida.append(cuadros[a:b][indices_remuestreo(b - a)])
+    return np.array(salida, dtype=np.float32)
+
+
+def decidir(probs, sin_sena_idx, umbral=UMBRAL_CONFIANZA, acuerdo=len(VISTAS)):
+    """
+    probs: (5, clases). Igual que DecisionSena.decidir (Kotlin). Devuelve (clase, confianza, tipo):
+      tipo = "sena" (se escribe), "sin_sena" (no se escribe nada) o "duda" (se muestran opciones).
+    """
+    media = probs.mean(axis=0)
+    mejor = int(media.argmax())
+    votos = int((probs.argmax(axis=1) == mejor).sum())
+    if mejor == sin_sena_idx:
+        return mejor, float(media[mejor]), "sin_sena"
+    if votos >= acuerdo and media[mejor] >= umbral:
+        return mejor, float(media[mejor]), "sena"
+    return mejor, float(media[mejor]), "duda"
+
+
 # ─────────────────────────── Modelo ───────────────────────────
 
-def construir_modelo(n_clases):
+def construir_gru(n_clases):
+    """
+    Conv1D + GRU bidireccional. Las convoluciones ven movimientos cortos (unos pocos cuadros); la GRU
+    recorre la seña hacia adelante y hacia atrás y resume el orden de esos movimientos.
+    Para que TensorFlow Lite la convierta solo con operaciones estándar (sin Flex), la GRU va
+    desenrollada (unroll=True: 16 pasos fijos) y con reset_after=True (la versión estándar de Keras 2).
+    """
+    import tensorflow as tf
+    capas = tf.keras.layers
+    entrada = capas.Input(shape=(PASOS, TAMANO_CUADRO))
+    x = capas.Conv1D(128, 5, padding="same", use_bias=False)(entrada)
+    x = capas.BatchNormalization()(x)
+    x = capas.Activation("relu")(x)
+    x = capas.SpatialDropout1D(0.2)(x)
+    x = capas.Conv1D(128, 3, padding="same", use_bias=False)(x)
+    x = capas.BatchNormalization()(x)
+    x = capas.Activation("relu")(x)
+    x = capas.MaxPooling1D(2)(x)                                  # 32 → 16 cuadros
+    x = capas.SpatialDropout1D(0.2)(x)
+    x = capas.Bidirectional(capas.GRU(96, unroll=True, reset_after=True))(x)
+    x = capas.Dropout(0.4)(x)
+    x = capas.Dense(128, activation="relu")(x)
+    x = capas.Dropout(0.3)(x)
+    salida = capas.Dense(n_clases, activation="softmax")(x)
+    modelo = tf.keras.Model(entrada, salida)
+    modelo.compile(optimizer=tf.keras.optimizers.Adam(1e-3),
+                   loss="sparse_categorical_crossentropy", metrics=["accuracy"])
+    return modelo
+
+
+def construir_cnn(n_clases):
+    """La red convolucional anterior (Conv1D), para comparar."""
     import tensorflow as tf
     capas = tf.keras.layers
     entrada = capas.Input(shape=(PASOS, TAMANO_CUADRO))
@@ -241,15 +363,15 @@ def construir_modelo(n_clases):
 
 
 def exportar_tflite(modelo):
+    """Solo operaciones estándar de TensorFlow Lite (TFLITE_BUILTINS): la app no necesita Flex."""
     import tensorflow as tf
-    try:
-        return tf.lite.TFLiteConverter.from_keras_model(modelo).convert()
-    except Exception as e:  # algunas versiones de Keras 3 prefieren pasar por SavedModel
-        print("  (from_keras_model falló, pruebo con SavedModel):", str(e)[:80])
-        import tempfile
-        with tempfile.TemporaryDirectory() as d:
-            modelo.export(d)
-            return tf.lite.TFLiteConverter.from_saved_model(d).convert()
+    conversor = tf.lite.TFLiteConverter.from_keras_model(modelo)
+    conversor.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS]
+    contenido = conversor.convert()
+    interprete = tf.lite.Interpreter(model_content=contenido)
+    ops = sorted({o["op_name"] for o in interprete._get_ops_details()})
+    assert not any(o.lower().startswith("flex") for o in ops), ops
+    return contenido, ops
 
 
 def probar_tflite(contenido, X):
@@ -272,7 +394,11 @@ def main():
     ap.add_argument("--crudo", default=os.path.join(AQUI, "muestras", "senas_crudo.npz"))
     ap.add_argument("--salida", default=SALIDA_APP)
     ap.add_argument("--por-sena", type=int, default=260, help="variaciones de cada seña para entrenar")
-    ap.add_argument("--epocas", type=int, default=40)
+    ap.add_argument("--modelo", choices=["gru", "cnn"], default="gru")
+    ap.add_argument("--sin-cinematico", action="store_true", help="no usar el aumento cinemático")
+    ap.add_argument("--sin-clase-reposo", action="store_true", help="no agregar la clase «Sin seña»")
+    ap.add_argument("--epocas", type=int, default=60)
+    ap.add_argument("--informe", default=os.path.join(AQUI, "informe_senas.txt"))
     ap.add_argument("--semilla", type=int, default=7)
     args = ap.parse_args()
 
@@ -295,20 +421,34 @@ def main():
                              s0["cara"], ancho, alto) for p in P])
     assert np.allclose(f_vec, f_uno, atol=1e-4), float(np.abs(f_vec - f_uno).max())
 
-    print("Generando variaciones…", flush=True)
-    X_tr, y_tr = conjunto(senas, ancho, alto, args.por_sena, args.semilla, fuerza=1.0)
-    X_va, y_va = conjunto(senas, ancho, alto, 30, args.semilla + 1, fuerza=1.0)
-    X_es, y_es = conjunto(senas, ancho, alto, 30, args.semilla + 2, fuerza=1.6)
-    X_li = np.array([secuencia_limpia(s, ancho, alto) for s in senas])
-    y_li = np.arange(len(senas))
+    cinematico = not args.sin_cinematico
+    con_reposo = not args.sin_clase_reposo
+    n_senas = len(senas)
+    n_clases = n_senas + (1 if con_reposo else 0)
+    sin_idx = n_senas if con_reposo else -1
 
-    modelo = construir_modelo(len(senas))
-    parar = tf.keras.callbacks.EarlyStopping(monitor="val_loss", patience=6, restore_best_weights=True)
+    print("Generando variaciones…", flush=True)
+    X_tr, y_tr = conjunto(senas, ancho, alto, args.por_sena, args.semilla, fuerza=1.0, cinematico=cinematico)
+    X_va, y_va = conjunto(senas, ancho, alto, 30, args.semilla + 1, fuerza=1.0, cinematico=cinematico)
+    X_es, y_es = conjunto(senas, ancho, alto, 30, args.semilla + 2, fuerza=1.6, cinematico=False)
+    X_ec, y_ec = conjunto(senas, ancho, alto, 30, args.semilla + 4, fuerza=1.6, cinematico=True)
+    X_li = np.array([secuencia_limpia(s, ancho, alto) for s in senas])
+    y_li = np.arange(n_senas)
+    if con_reposo:
+        n_neg = 2 * args.por_sena
+        X_tr = np.concatenate([X_tr, sin_sena(senas, ancho, alto, n_neg, args.semilla + 10)])
+        y_tr = np.concatenate([y_tr, np.full(n_neg, sin_idx)])
+        X_va = np.concatenate([X_va, sin_sena(senas, ancho, alto, 60, args.semilla + 11)])
+        y_va = np.concatenate([y_va, np.full(60, sin_idx)])
+    print(f"Entrenamiento: {len(X_tr)} secuencias  |  validación: {len(X_va)}", flush=True)
+
+    modelo = (construir_gru if args.modelo == "gru" else construir_cnn)(n_clases)
+    parar = tf.keras.callbacks.EarlyStopping(monitor="val_loss", patience=8, restore_best_weights=True)
     bajar = tf.keras.callbacks.ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=3, min_lr=1e-5)
-    modelo.fit(X_tr, y_tr, validation_data=(X_va, y_va), epochs=args.epocas, batch_size=128,
+    modelo.fit(X_tr, y_tr, validation_data=(X_va, y_va), epochs=args.epocas, batch_size=64,
                callbacks=[parar, bajar], verbose=2)
 
-    contenido = exportar_tflite(modelo)
+    contenido, ops = exportar_tflite(modelo)
     p_keras = modelo.predict(X_es[:200], verbose=0)
     p_tflite_muestra = probar_tflite(contenido, X_es[:200])
     diferencia = float(np.max(np.abs(p_keras - p_tflite_muestra)))
@@ -319,17 +459,38 @@ def main():
         return float((top[:, 0] == y).mean()), float((top[:, :3] == y[:, None]).any(axis=1).mean()), p
 
     acc_li, top3_li, _ = medir(X_li, y_li)
-    acc_va, top3_va, _ = medir(X_va, y_va)
+    acc_va, top3_va, _ = medir(X_va[y_va != sin_idx], y_va[y_va != sin_idx])
     acc_es, top3_es, p_es = medir(X_es, y_es)
+    acc_ec, top3_ec, _ = medir(X_ec, y_ec)
     pred_es = p_es.argmax(axis=1)
 
-    print(f"\nSeña original:            {acc_li * 100:5.1f} %  (top 3: {top3_li * 100:5.1f} %)")
+    # La decisión de la app: 5 recortes, todos de acuerdo y confianza ≥ umbral
+    seqs_d, y_d = conjunto_completo(senas, ancho, alto, 10, args.semilla + 3, fuerza=1.6)
+    tipos, aciertos = {"sena": 0, "sin_sena": 0, "duda": 0}, 0
+    for f, y in zip(seqs_d, y_d):
+        clase, conf, tipo = decidir(probar_tflite(contenido, vistas(f)), sin_idx)
+        tipos[tipo] += 1
+        aciertos += tipo == "sena" and clase == y
+    escritas = tipos["sena"]
+    decision = dict(total=int(len(y_d)), escritas=int(escritas), aciertos=int(aciertos),
+                    sin_sena=int(tipos["sin_sena"]), duda=int(tipos["duda"]))
+    if con_reposo:
+        negativos = sin_sena(senas, ancho, alto, 100, args.semilla + 12, fuerza=1.3, completa=True)
+        neg_tipos = {"sena": 0, "sin_sena": 0, "duda": 0}
+        for f in negativos:
+            neg_tipos[decidir(probar_tflite(contenido, vistas(f)), sin_idx)[2]] += 1
+        decision["negativos"] = {k: int(v) for k, v in neg_tipos.items()}
+
+    print(f"\nModelo: {args.modelo}  |  {args.por_sena} variaciones por seña  |  cinemático: {cinematico}  |  Sin seña: {con_reposo}")
+    print(f"Seña original:            {acc_li * 100:5.1f} %  (top 3: {top3_li * 100:5.1f} %)")
     print(f"Validación (variaciones): {acc_va * 100:5.1f} %  (top 3: {top3_va * 100:5.1f} %)")
     print(f"Prueba de estrés:         {acc_es * 100:5.1f} %  (top 3: {top3_es * 100:5.1f} %)")
-    print(f"Diferencia Keras↔TFLite:  {diferencia:.2e}")
+    print(f"Estrés + cinemático:      {acc_ec * 100:5.1f} %  (top 3: {top3_ec * 100:5.1f} %)")
+    print(f"Decisión de la app:       {decision}")
+    print(f"Diferencia Keras↔TFLite:  {diferencia:.2e}  |  {len(contenido) / 1024:.0f} kB  |  ops: {', '.join(ops)}")
 
     # Señas que más se confunden en la prueba de estrés
-    por_palabra = [(nombres[c], float((pred_es[y_es == c] == c).mean())) for c in range(len(senas))]
+    por_palabra = [(nombres[c], float((pred_es[y_es == c] == c).mean())) for c in range(n_senas)]
     confusiones = {}
     for real, pred in zip(y_es, pred_es):
         if real != pred:
@@ -342,10 +503,17 @@ def main():
     with open(os.path.join(args.salida, "etiquetas.txt"), "w", encoding="utf-8") as f:
         for nombre in nombres:
             f.write(f"{nombre}|{nombre}|{nombre}\n")
+        if con_reposo:
+            f.write(f"{CLAVE_SIN_SENA}|Sin seña|\n")
     info = {
         "estado": "validado",
-        "descripcion": "Las 171 señas del diccionario: 27 letras, los números del 0 al 10 y 133 palabras.",
+        "descripcion": "Las 171 señas del diccionario: 27 letras, los números del 0 al 10 y 133 palabras"
+                       + (", más la clase «Sin seña»." if con_reposo else "."),
         "tipo": "secuencia",
+        "arquitectura": "Conv1D + GRU bidireccional" if args.modelo == "gru" else "Conv1D",
+        "clase_sin_sena": CLAVE_SIN_SENA if con_reposo else None,
+        "umbral_confianza": UMBRAL_CONFIANZA,
+        "vistas": len(VISTAS),
         "pasos": PASOS,
         "tamano_cuadro": TAMANO_CUADRO,
         "senas": len(nombres),
@@ -354,13 +522,17 @@ def main():
         "precision_validacion": round(acc_va, 4),
         "precision_estres": round(acc_es, 4),
         "precision_estres_top3": round(top3_es, 4),
+        "precision_estres_cinematico": round(acc_ec, 4),
+        "decision_app": decision,
         "fecha": datetime.date.today().isoformat(),
     }
     with open(os.path.join(args.salida, "modelo_info.json"), "w", encoding="utf-8") as f:
         json.dump(info, f, ensure_ascii=False, indent=2)
 
-    with open(os.path.join(AQUI, "informe_senas.txt"), "w", encoding="utf-8") as f:
+    with open(args.informe, "w", encoding="utf-8") as f:
         f.write("Modelo de Seña a texto (171 señas: letras, números y palabras) — entrenado con los videos de la app\n")
+        f.write(f"Arquitectura: {info['arquitectura']}  |  aumento cinemático: {'sí' if cinematico else 'no'}  |  "
+                f"clase «Sin seña»: {'sí' if con_reposo else 'no'}\n")
         f.write(f"Fecha: {info['fecha']}   |   TensorFlow {tf.__version__}\n\n")
         f.write(f"Señas: {len(nombres)}   |   Entrada: {PASOS} cuadros × {TAMANO_CUADRO} números\n")
         f.write(f"Entrenamiento: {len(X_tr)} secuencias ({args.por_sena} variaciones por seña)\n")
@@ -369,7 +541,17 @@ def main():
         f.write(f"Validación (otras variaciones):   {acc_va * 100:5.1f} %   top 3: {top3_va * 100:5.1f} %\n")
         f.write(f"Prueba de estrés (variaciones más fuertes que las del entrenamiento):\n")
         f.write(f"                                  {acc_es * 100:5.1f} %   top 3: {top3_es * 100:5.1f} %\n")
-        f.write(f"Diferencia Keras ↔ TFLite: {diferencia:.2e}\n\n")
+        f.write(f"Estrés + aumento cinemático:      {acc_ec * 100:5.1f} %   top 3: {top3_ec * 100:5.1f} %\n")
+        f.write(f"Diferencia Keras ↔ TFLite: {diferencia:.2e}   |   operaciones: {', '.join(ops)}\n\n")
+        f.write(f"Decisión de la app (5 recortes, todos de acuerdo, confianza ≥ {UMBRAL_CONFIANZA}), "
+                f"{decision['total']} señas de la prueba de estrés:\n")
+        f.write(f"  se escribieron {decision['escritas']} ({decision['escritas'] / decision['total'] * 100:.1f} %), "
+                f"de ellas correctas {decision['aciertos']} "
+                f"({decision['aciertos'] / max(1, decision['escritas']) * 100:.1f} %); "
+                f"«no estoy seguro»: {decision['duda']}; «sin seña»: {decision['sin_sena']}\n")
+        if con_reposo:
+            f.write(f"  Movimientos que no son seña (100): {decision['negativos']}\n")
+        f.write("\n")
         f.write("Estos números se miden con variaciones de los videos de la app: dicen que el modelo aprendió las señas.\n\n")
         f.write("Señas con menos aciertos en la prueba de estrés:\n")
         for nombre, acierto in sorted(por_palabra, key=lambda t: t[1])[:15]:
@@ -377,7 +559,7 @@ def main():
         f.write("\nConfusiones más frecuentes en la prueba de estrés (real → dijo el modelo, veces):\n")
         for (real, pred), veces in peores:
             f.write(f"  {nombres[real]:<26} → {nombres[pred]:<26} {veces}\n")
-    print(f"\nListo → {os.path.abspath(args.salida)}  (informe_senas.txt)")
+    print(f"\nListo → {os.path.abspath(args.salida)}  ({os.path.basename(args.informe)})")
 
 
 if __name__ == "__main__":

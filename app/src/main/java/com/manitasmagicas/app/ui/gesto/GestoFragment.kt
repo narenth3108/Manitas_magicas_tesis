@@ -44,7 +44,9 @@ import java.util.concurrent.Executors
  *          como referencia de DÓNDE se hace la seña)
  *        → CaracteristicasSecuencia (138 números por cuadro)
  *        → SegmentadorSenas (desde que aparecen las manos hasta que se bajan)
- *        → 32 cuadros → TensorFlow Lite → letra, número o palabra → frase de abajo
+ *        → DecisionSena: 5 recortes de 32 cuadros → TensorFlow Lite (Conv1D + GRU bidireccional)
+ *        → solo si las 5 respuestas coinciden y la confianza es ≥ 85 %: letra, número o palabra
+ *          → frase de abajo (si gana «Sin seña» no escribe nada; si duda, muestra 3 opciones)
  *
  * Como el modelo mira la seña COMPLETA (no un solo cuadro), también reconoce las letras que se hacen
  * con movimiento: J, Ñ, S, X y Z.
@@ -400,9 +402,12 @@ class GestoFragment : Fragment() {
         val r = segmentador.agregar(cuadro, ahora)
         val sena = r.sena
         if (sena != null) {
-            val probabilidades = c.clasificar(CaracteristicasSecuencia.remuestrear(sena)) ?: return
-            val mejores = probabilidades.indices.sortedByDescending { probabilidades[it] }.take(3)
-            manejador.post { mostrarSena(c, mejores, probabilidades) }
+            // 5 preguntas al modelo con recortes un poco distintos de la seña (ver DecisionSena):
+            // solo se escribe si las 5 coinciden y la confianza promedio pasa el 85 %
+            val respuestas = DecisionSena.recortes(sena).map { c.clasificar(it) ?: return }
+            val indiceSinSena = c.etiquetas.indexOfFirst { it.clave == DecisionSena.CLAVE_SIN_SENA }
+            val decision = DecisionSena.decidir(respuestas, indiceSinSena)
+            manejador.post { mostrarSena(c, decision, indiceSinSena) }
         } else {
             val hayCara = cara != null
             manejador.post { mostrarEspera(hayMano, hayCara, r) }
@@ -445,14 +450,25 @@ class GestoFragment : Fragment() {
         }
     }
 
-    /** La seña terminó: se muestra (y se escribe en la frase) o, si el modelo duda, se muestran las opciones. */
-    private fun mostrarSena(c: ClasificadorSenas, mejores: List<Int>, p: FloatArray) {
+    /**
+     * La seña terminó: se escribe en la frase (si el modelo está seguro y estable), no se escribe nada (si
+     * dice «Sin seña») o se muestran las opciones más probables (si duda).
+     */
+    private fun mostrarSena(c: ClasificadorSenas, d: DecisionSena.Resultado, indiceSinSena: Int) {
         val b = _binding ?: return
-        if (mejores.isEmpty()) return
         mostrandoSena = true
         b.textoReconocido.textSize = 26f
-        val primera = mejores[0]
-        if (p[primera] >= UMBRAL_SENA) {
+        val p = d.promedio
+        val mejores = DecisionSena.mejoresSenas(p, indiceSinSena)
+        if (d.tipo == DecisionSena.Tipo.SIN_SENA) {
+            b.textoReconocido.setText(R.string.gesto_sin_sena)
+            b.textoReconocido.setTextColor(ContextCompat.getColor(requireContext(), R.color.ink_soft))
+            b.textoConfianza.setText(R.string.gesto_sin_sena_ayuda)
+            b.barraMantener.progress = 0
+            return
+        }
+        val primera = d.clase
+        if (d.tipo == DecisionSena.Tipo.SENA) {
             val e = c.etiquetas[primera]
             // Las letras y los números se muestran solos; las palabras, con su dibujo del diccionario
             b.textoReconocido.text =
@@ -461,7 +477,7 @@ class GestoFragment : Fragment() {
             b.textoReconocido.setTextColor(ContextCompat.getColor(requireContext(), R.color.ink))
             // «¿o era …?»: la segunda opción del modelo si también es probable o, si no, la seña que se hace
             // con la misma forma de mano (2 y V, 3 y W, N y Ñ…: ver SenasParecidas)
-            val segunda = mejores.getOrNull(1)
+            val segunda = mejores.firstOrNull { it != primera }
             val otra = if (segunda != null && p[segunda] >= UMBRAL_OTRA_OPCION) segunda
                 else SenasParecidas.alternativa(primera, c.etiquetas.map { it.clave }, p)
             b.textoConfianza.text = if (otra != null) {
@@ -647,8 +663,7 @@ class GestoFragment : Fragment() {
         private const val MUESTRAS_POR_TOMA = 100
         private const val INTERVALO_MUESTRAS_MS = 100L
 
-        /** Confianza mínima para escribir la seña en la frase. */
-        private const val UMBRAL_SENA = 0.5f
+        /** La confianza mínima para escribir la seña está en DecisionSena.UMBRAL_CONFIANZA. */
         /** Si la segunda opción tiene al menos esta confianza, se muestra («¿o era…?»). */
         private const val UMBRAL_OTRA_OPCION = 0.15f
         /** Para la barra mientras se hace la seña (las señas de los videos duran unos 3 s). */
