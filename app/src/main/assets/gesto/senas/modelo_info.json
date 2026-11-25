@@ -12,20 +12,38 @@
   "fuente": "videos de las señas de la app (res/raw)",
   "precision_original": 1.0,
   "precision_validacion": 1.0,
-  "precision_estres": 0.9959,
+  "precision_estres": 0.9963,
   "precision_estres_top3": 1.0,
-  "precision_estres_cinematico": 0.9957,
+  "precision_estres_cinematico": 0.9961,
   "decision_app": {
     "total": 1710,
-    "escritas": 1614,
-    "aciertos": 1612,
+    "escritas": 1627,
+    "aciertos": 1623,
     "sin_sena": 0,
-    "duda": 96,
+    "duda": 83,
     "negativos": {
       "sena": 2,
-      "sin_sena": 96,
-      "duda": 2
+      "sin_sena": 89,
+      "duda": 9
     }
   },
-  "fecha": "2026-11-24"
+  "prueba_movimiento": {
+    "6 (video original)": "18/20",
+    "1 (video original)": "20/20",
+    "6 sin movimiento → 1": "19/20",
+    "1 con el movimiento del 6 → 6": "20/20",
+    "7 (video original)": "17/20",
+    "2 (video original)": "16/20",
+    "7 sin movimiento → 2": "20/20",
+    "2 con el movimiento del 7 → 7": "19/20",
+    "8 (video original)": "20/20",
+    "3 (video original)": "11/20",
+    "8 sin movimiento → 3": "10/20",
+    "3 con el movimiento del 8 → 8": "20/20",
+    "9 (video original)": "19/20",
+    "4 (video original)": "20/20",
+    "9 sin movimiento → 4": "19/20",
+    "4 con el movimiento del 9 → 9": "20/20"
+  },
+  "fecha": "2026-11-25"
 }

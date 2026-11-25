@@ -15,12 +15,16 @@ Cómo se entrena:
        - el aumento cinemático sobre los vectores ya normalizados (aumento_cinematico.py): tiempo
          deformado (80 %–120 %, por tramos), desplazamiento de ± 0,15 anchos de cara en la ubicación,
          rotación 3D de ± 10° y ruido de 0,004 en las manos que están (las ausentes quedan en 0).
-  3. Cada seña son 32 cuadros × 138 números (caracteristicas_secuencia.py, gemelo de
+  3. Números que solo cambian por el movimiento (1/6, 2/7, 3/8 y 4/9, ver pares_movimiento.py): con un solo
+     video por seña, el modelo los separaba por detalles de cada grabación y no por el movimiento. Se arman
+     videos "contrafactuales" con los puntos de la mano (el 6 con la mano quieta → 1; el 1 con el movimiento
+     del 6 → 6) para que lo único que los separe sea el movimiento.
+  4. Cada seña son 32 cuadros × 138 números (caracteristicas_secuencia.py, gemelo de
      CaracteristicasSecuencia.kt). El modelo es Conv1D + GRU bidireccional (--modelo gru, por defecto)
      o la red convolucional anterior (--modelo cnn), para comparar.
-  4. Se exporta a TensorFlow Lite SOLO con operaciones estándar (TFLITE_BUILTINS, sin Flex): la GRU va
+  5. Se exporta a TensorFlow Lite SOLO con operaciones estándar (TFLITE_BUILTINS, sin Flex): la GRU va
      "desenrollada" (unroll=True). Se comprueba que el .tflite da lo mismo que el modelo original.
-  5. Se mide también la decisión que toma la app (ver DecisionSena.kt): 5 recortes de la seña, las 5
+  6. Se mide también la decisión que toma la app (ver DecisionSena.kt): 5 recortes de la seña, las 5
      predicciones deben coincidir y la confianza promedio debe pasar el umbral (0,85).
 
 Archivos que deja en la carpeta de la app:
@@ -32,8 +36,10 @@ Y aquí: informe_senas.txt (precisión y señas que más se confunden).
     python entrenar_senas.py                       # Conv1D + Bi-GRU, 260 variaciones por seña (el de la app)
     python entrenar_senas.py --por-sena 50         # la misma red con 50 variaciones por seña
     python entrenar_senas.py --refuerzo-numeros 1  # sin el refuerzo de los números (y sus señas parecidas)
+    python entrenar_senas.py --sin-pares-movimiento  # sin los contrafactuales de 1/6, 2/7, 3/8 y 4/9
     python entrenar_senas.py --modelo cnn          # la red convolucional anterior, para comparar
     python evaluar_modelo.py carpeta1 carpeta2 …   # compara modelos con las mismas pruebas
+    python evaluar_movimiento.py carpeta1 …         # ¿separa 1/6, 2/7, 3/8 y 4/9 por el movimiento?
 
 Con 50 variaciones por seña la red ya mejora a la anterior; con 260 fue mejor en todas las pruebas
 (ver README.md) y el .tflite pesa lo mismo, por eso es la que lleva la app.
@@ -58,6 +64,7 @@ except ImportError:
     pass
 
 from aumento_cinematico import aumentar
+from pares_movimiento import casos_de_prueba, fuentes_contrafactuales
 from caracteristicas_secuencia import (BASE_DEDO_MEDIO, MANOS, MUNECA, PASOS, POR_MANO, PUNTA_INDICE,
                                         PUNTOS, TAMANO_CUADRO, cuadro, indices_remuestreo)
 
@@ -402,9 +409,13 @@ def main():
     ap.add_argument("--sin-clase-reposo", action="store_true", help="no agregar la clase «Sin seña»")
     ap.add_argument("--refuerzo-numeros", type=int, default=3,
                     help="los números (y las señas con su misma forma de mano) se multiplican esta cantidad de veces más")
+    ap.add_argument("--sin-pares-movimiento", action="store_true",
+                    help="no armar los contrafactuales de 1/6, 2/7, 3/8 y 4/9 (ver pares_movimiento.py)")
     ap.add_argument("--epocas", type=int, default=60)
     ap.add_argument("--informe", default=os.path.join(AQUI, "informe_senas.txt"))
-    ap.add_argument("--semilla", type=int, default=7)
+    ap.add_argument("--semilla", type=int, default=11, help="semilla del entrenamiento (11 = el modelo de la app)")
+    ap.add_argument("--semilla-pruebas", type=int, default=7,
+                    help="semilla de las pruebas de estrés, de la decisión y de las no-señas (fija, para comparar modelos)")
     args = ap.parse_args()
 
     import random
@@ -440,15 +451,31 @@ def main():
         # aprenda la frontera entre ellas sin inclinarse hacia un lado.
         refuerzo = [k for k, n in enumerate(nombres) if n.isdigit() or n in PARECIDAS_A_NUMEROS]
         extra = args.por_sena * (args.refuerzo_numeros - 1)
-        X_r, y_r = conjunto([senas[k] for k in refuerzo], ancho, alto, extra, args.semilla + 20, fuerza=1.3,
+        # 1/6, 2/7, 3/8 y 4/9: la mayor parte del refuerzo sale de los videos contrafactuales, para que los dos
+        # "estilos" de grabación aparezcan en las dos clases y solo el movimiento las separe.
+        pares = {} if args.sin_pares_movimiento else fuentes_contrafactuales(senas, ancho, alto)
+        normales = [k for k in refuerzo if k not in pares]
+        X_r, y_r = conjunto([senas[k] for k in normales], ancho, alto, extra, args.semilla + 20, fuerza=1.3,
                             cinematico=cinematico)
         X_tr = np.concatenate([X_tr, X_r])
-        y_tr = np.concatenate([y_tr, np.array(refuerzo)[y_r]])
-        print(f"Refuerzo: {len(refuerzo)} señas ({', '.join(nombres[k] for k in refuerzo)}) con {extra} variaciones más cada una",
+        y_tr = np.concatenate([y_tr, np.array(normales)[y_r]])
+        for j, (k, fuentes) in enumerate(sorted(pares.items())):
+            propias = extra // 4                       # más variaciones del video original
+            otras = extra - propias                    # repartidas entre los contrafactuales
+            partes = [(senas[k], propias)] + [(f, otras // len(fuentes) + (i < otras % len(fuentes)))
+                                               for i, f in enumerate(fuentes)]
+            for i, (fuente, n) in enumerate(partes):
+                X_p, _ = conjunto([fuente], ancho, alto, n, args.semilla + 200 + 10 * j + i, fuerza=1.3,
+                                  cinematico=cinematico)
+                X_tr = np.concatenate([X_tr, X_p])
+                y_tr = np.concatenate([y_tr, np.full(len(X_p), k)])
+        print(f"Refuerzo: {len(refuerzo)} señas ({', '.join(nombres[k] for k in refuerzo)}) con {extra} variaciones más cada una"
+              + (f"; {', '.join(nombres[k] for k in sorted(pares))} con videos contrafactuales" if pares else ""),
               flush=True)
     X_va, y_va = conjunto(senas, ancho, alto, 30, args.semilla + 1, fuerza=1.0, cinematico=cinematico)
-    X_es, y_es = conjunto(senas, ancho, alto, 30, args.semilla + 2, fuerza=1.6, cinematico=False)
-    X_ec, y_ec = conjunto(senas, ancho, alto, 30, args.semilla + 4, fuerza=1.6, cinematico=True)
+    sp = args.semilla_pruebas
+    X_es, y_es = conjunto(senas, ancho, alto, 30, sp + 2, fuerza=1.6, cinematico=False)
+    X_ec, y_ec = conjunto(senas, ancho, alto, 30, sp + 4, fuerza=1.6, cinematico=True)
     X_li = np.array([secuencia_limpia(s, ancho, alto) for s in senas])
     y_li = np.arange(n_senas)
     if con_reposo:
@@ -482,7 +509,7 @@ def main():
     pred_es = p_es.argmax(axis=1)
 
     # La decisión de la app: 5 recortes, todos de acuerdo y confianza ≥ umbral
-    seqs_d, y_d = conjunto_completo(senas, ancho, alto, 10, args.semilla + 3, fuerza=1.6)
+    seqs_d, y_d = conjunto_completo(senas, ancho, alto, 10, sp + 3, fuerza=1.6)
     tipos, aciertos = {"sena": 0, "sin_sena": 0, "duda": 0}, 0
     for f, y in zip(seqs_d, y_d):
         clase, conf, tipo = decidir(probar_tflite(contenido, vistas(f)), sin_idx)
@@ -492,11 +519,19 @@ def main():
     decision = dict(total=int(len(y_d)), escritas=int(escritas), aciertos=int(aciertos),
                     sin_sena=int(tipos["sin_sena"]), duda=int(tipos["duda"]))
     if con_reposo:
-        negativos = sin_sena(senas, ancho, alto, 100, args.semilla + 12, fuerza=1.3, completa=True)
+        negativos = sin_sena(senas, ancho, alto, 100, sp + 12, fuerza=1.3, completa=True)
         neg_tipos = {"sena": 0, "sin_sena": 0, "duda": 0}
         for f in negativos:
             neg_tipos[decidir(probar_tflite(contenido, vistas(f)), sin_idx)[2]] += 1
         decision["negativos"] = {k: int(v) for k, v in neg_tipos.items()}
+
+    # ¿Separa 1/6, 2/7, 3/8 y 4/9 por el movimiento? (casos distintos de los de entrenamiento: otra amplitud y otro momento)
+    movimiento = []
+    for i, (desc, fuente, esperada) in enumerate(casos_de_prueba(senas, ancho, alto)):
+        seqs, _ = conjunto_completo([fuente], ancho, alto, 20, 40 + i, fuerza=1.3)
+        bien = sum(1 for f in seqs if (lambda r: r[2] == "sena" and r[0] == esperada)(
+            decidir(probar_tflite(contenido, vistas(f)), sin_idx)))
+        movimiento.append((desc, bien, len(seqs)))
 
     print(f"\nModelo: {args.modelo}  |  {args.por_sena} variaciones por seña  |  cinemático: {cinematico}  |  Sin seña: {con_reposo}")
     print(f"Seña original:            {acc_li * 100:5.1f} %  (top 3: {top3_li * 100:5.1f} %)")
@@ -505,6 +540,8 @@ def main():
     print(f"Estrés + cinemático:      {acc_ec * 100:5.1f} %  (top 3: {top3_ec * 100:5.1f} %)")
     print(f"Decisión de la app:       {decision}")
     print(f"Diferencia Keras↔TFLite:  {diferencia:.2e}  |  {len(contenido) / 1024:.0f} kB  |  ops: {', '.join(ops)}")
+    for desc, bien, n in movimiento:
+        print(f"  Movimiento · {desc:<34} {bien:2d}/{n}")
 
     # Señas que más se confunden en la prueba de estrés
     por_palabra = [(nombres[c], float((pred_es[y_es == c] == c).mean())) for c in range(n_senas)]
@@ -541,6 +578,7 @@ def main():
         "precision_estres_top3": round(top3_es, 4),
         "precision_estres_cinematico": round(acc_ec, 4),
         "decision_app": decision,
+        "prueba_movimiento": {desc: f"{bien}/{n}" for desc, bien, n in movimiento},
         "fecha": datetime.date.today().isoformat(),
     }
     with open(os.path.join(args.salida, "modelo_info.json"), "w", encoding="utf-8") as f:
@@ -569,6 +607,11 @@ def main():
         if con_reposo:
             f.write(f"  Movimientos que no son seña (100): {decision['negativos']}\n")
         f.write("\n")
+        f.write("Números que solo cambian por el movimiento (decisión de la app, 20 variaciones de estrés por caso):\n")
+        for desc, bien, n in movimiento:
+            f.write(f"  {desc:<36} {bien:2d}/{n} bien escritas\n")
+        b_mov, n_mov = sum(b for _, b, _ in movimiento), sum(n for _, _, n in movimiento)
+        f.write(f"  Total: {b_mov}/{n_mov} ({b_mov / max(1, n_mov) * 100:.1f} %)\n\n")
         f.write("Estos números se miden con variaciones de los videos de la app: dicen que el modelo aprendió las señas.\n\n")
         f.write("Señas con menos aciertos en la prueba de estrés:\n")
         for nombre, acierto in sorted(por_palabra, key=lambda t: t[1])[:15]:

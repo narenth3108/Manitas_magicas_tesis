@@ -1,6 +1,6 @@
 Modelo de Seña a texto (171 señas: letras, números y palabras) — entrenado con los videos de la app
 Arquitectura: Conv1D + GRU bidireccional  |  aumento cinemático: sí  |  clase «Sin seña»: sí
-Fecha: 2026-11-24   |   TensorFlow 2.16.2
+Fecha: 2026-11-25   |   TensorFlow 2.16.2
 
 Señas: 171   |   Entrada: 32 cuadros × 138 números
 Entrenamiento: 53300 secuencias (260 variaciones por seña)
@@ -14,39 +14,58 @@ Estrés + aumento cinemático:       99.6 %   top 3: 100.0 %
 Diferencia Keras ↔ TFLite: 1.19e-07   |   operaciones: ADD, CONCATENATION, CONV_2D, EXPAND_DIMS, FILL, FULLY_CONNECTED, LOGISTIC, MAX_POOL_2D, MUL, PACK, RESHAPE, SHAPE, SOFTMAX, SPLIT, SPLIT_V, STRIDED_SLICE, SUB, TANH, TRANSPOSE, UNPACK
 
 Decisión de la app (5 recortes, todos de acuerdo, confianza ≥ 0.85), 1710 señas de la prueba de estrés:
-  se escribieron 1614 (94.4 %), de ellas correctas 1612 (99.9 %); «no estoy seguro»: 96; «sin seña»: 0
-  Movimientos que no son seña (100): {'sena': 2, 'sin_sena': 96, 'duda': 2}
+  se escribieron 1627 (95.1 %), de ellas correctas 1623 (99.8 %); «no estoy seguro»: 83; «sin seña»: 0
+  Movimientos que no son seña (100): {'sena': 2, 'sin_sena': 89, 'duda': 9}
+
+Números que solo cambian por el movimiento (decisión de la app, 20 variaciones de estrés por caso):
+  6 (video original)                   18/20 bien escritas
+  1 (video original)                   20/20 bien escritas
+  6 sin movimiento → 1                 19/20 bien escritas
+  1 con el movimiento del 6 → 6        20/20 bien escritas
+  7 (video original)                   17/20 bien escritas
+  2 (video original)                   16/20 bien escritas
+  7 sin movimiento → 2                 20/20 bien escritas
+  2 con el movimiento del 7 → 7        19/20 bien escritas
+  8 (video original)                   20/20 bien escritas
+  3 (video original)                   11/20 bien escritas
+  8 sin movimiento → 3                 10/20 bien escritas
+  3 con el movimiento del 8 → 8        20/20 bien escritas
+  9 (video original)                   19/20 bien escritas
+  4 (video original)                   20/20 bien escritas
+  9 sin movimiento → 4                 19/20 bien escritas
+  4 con el movimiento del 9 → 9        20/20 bien escritas
+  Total: 288/320 (90.0 %)
 
 Estos números se miden con variaciones de los videos de la app: dicen que el modelo aprendió las señas.
 
 Señas con menos aciertos en la prueba de estrés:
-  N                           83.3 %
-  Cuello                      90.0 %
-  2                           93.3 %
-  3                           93.3 %
-  Cuaderno                    96.7 %
+  N                           86.7 %
+  2                           90.0 %
+  Cuello                      93.3 %
+  Adiós                       96.7 %
   Ojos                        96.7 %
   Boca                        96.7 %
-  Diente                      96.7 %
   Llamar a mamá               96.7 %
-  Llamar al profesor          96.7 %
-  Verde                       96.7 %
-  T                           96.7 %
+  1                           96.7 %
+  3                           96.7 %
+  4                           96.7 %
+  5                           96.7 %
+  9                           96.7 %
   W                           96.7 %
   Mamá                       100.0 %
   Papá                       100.0 %
 
 Confusiones más frecuentes en la prueba de estrés (real → dijo el modelo, veces):
-  N                          → Ñ                          5
-  Cuello                     → Sed                        3
-  2                          → V                          2
-  3                          → W                          2
-  Cuaderno                   → Libro                      1
+  N                          → Ñ                          4
+  2                          → V                          3
+  Cuello                     → Sed                        2
+  Adiós                      → Amarillo                   1
   Ojos                       → Papá                       1
-  Boca                       → Papá                       1
-  Diente                     → Boca                       1
+  Boca                       → Ojos                       1
   Llamar a mamá              → Mamá                       1
-  Llamar al profesor         → Nariz                      1
-  Verde                      → 2                          1
-  T                          → Hospital                   1
-  W                          → 8                          1
+  1                          → 6                          1
+  3                          → W                          1
+  4                          → 9                          1
+  5                          → Amarillo                   1
+  9                          → 4                          1
+  W                          → 3                          1
