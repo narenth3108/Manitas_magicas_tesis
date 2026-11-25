@@ -1,46 +1,52 @@
 Modelo de Seña a texto (171 señas: letras, números y palabras) — entrenado con los videos de la app
 Arquitectura: Conv1D + GRU bidireccional  |  aumento cinemático: sí  |  clase «Sin seña»: sí
-Fecha: 2026-11-17   |   TensorFlow 2.16.2
+Fecha: 2026-11-24   |   TensorFlow 2.16.2
 
 Señas: 171   |   Entrada: 32 cuadros × 138 números
-Entrenamiento: 44980 secuencias (260 variaciones por seña)
+Entrenamiento: 53300 secuencias (260 variaciones por seña)
 Tamaño del .tflite: 1338.7 kB
 
 Seña original (sin variaciones):  100.0 %   top 3: 100.0 %
 Validación (otras variaciones):   100.0 %   top 3: 100.0 %
 Prueba de estrés (variaciones más fuertes que las del entrenamiento):
-                                   99.2 %   top 3: 100.0 %
-Estrés + aumento cinemático:       99.1 %   top 3:  99.9 %
-Diferencia Keras ↔ TFLite: 4.17e-07   |   operaciones: ADD, CONCATENATION, CONV_2D, EXPAND_DIMS, FILL, FULLY_CONNECTED, LOGISTIC, MAX_POOL_2D, MUL, PACK, RESHAPE, SHAPE, SOFTMAX, SPLIT, SPLIT_V, STRIDED_SLICE, SUB, TANH, TRANSPOSE, UNPACK
+                                   99.6 %   top 3: 100.0 %
+Estrés + aumento cinemático:       99.6 %   top 3: 100.0 %
+Diferencia Keras ↔ TFLite: 1.19e-07   |   operaciones: ADD, CONCATENATION, CONV_2D, EXPAND_DIMS, FILL, FULLY_CONNECTED, LOGISTIC, MAX_POOL_2D, MUL, PACK, RESHAPE, SHAPE, SOFTMAX, SPLIT, SPLIT_V, STRIDED_SLICE, SUB, TANH, TRANSPOSE, UNPACK
 
 Decisión de la app (5 recortes, todos de acuerdo, confianza ≥ 0.85), 1710 señas de la prueba de estrés:
-  se escribieron 1606 (93.9 %), de ellas correctas 1601 (99.7 %); «no estoy seguro»: 104; «sin seña»: 0
-  Movimientos que no son seña (100): {'sena': 1, 'sin_sena': 96, 'duda': 3}
+  se escribieron 1614 (94.4 %), de ellas correctas 1612 (99.9 %); «no estoy seguro»: 96; «sin seña»: 0
+  Movimientos que no son seña (100): {'sena': 2, 'sin_sena': 96, 'duda': 2}
 
 Estos números se miden con variaciones de los videos de la app: dicen que el modelo aprendió las señas.
 
 Señas con menos aciertos en la prueba de estrés:
-  3                           80.0 %
-  5                           83.3 %
-  V                           83.3 %
-  N                           86.7 %
-  W                           90.0 %
-  Tía                         93.3 %
-  Cuaderno                    93.3 %
-  Boca                        93.3 %
-  Primo                       96.7 %
-  Adiós                       96.7 %
-  Compañero                   96.7 %
+  N                           83.3 %
+  Cuello                      90.0 %
+  2                           93.3 %
+  3                           93.3 %
+  Cuaderno                    96.7 %
   Ojos                        96.7 %
+  Boca                        96.7 %
   Diente                      96.7 %
-  Cuello                      96.7 %
   Llamar a mamá               96.7 %
+  Llamar al profesor          96.7 %
+  Verde                       96.7 %
+  T                           96.7 %
+  W                           96.7 %
+  Mamá                       100.0 %
+  Papá                       100.0 %
 
 Confusiones más frecuentes en la prueba de estrés (real → dijo el modelo, veces):
-  3                          → W                          6
-  5                          → Amarillo                   5
-  V                          → 2                          5
-  N                          → Ñ                          4
-  W                          → 8                          3
-  Tía                        → Prima                      2
-  Cuaderno                   → Libro                      2
+  N                          → Ñ                          5
+  Cuello                     → Sed                        3
+  2                          → V                          2
+  3                          → W                          2
+  Cuaderno                   → Libro                      1
+  Ojos                       → Papá                       1
+  Boca                       → Papá                       1
+  Diente                     → Boca                       1
+  Llamar a mamá              → Mamá                       1
+  Llamar al profesor         → Nariz                      1
+  Verde                      → 2                          1
+  T                          → Hospital                   1
+  W                          → 8                          1

@@ -69,6 +69,13 @@
 
     <string name="gesto_titulo">Seña a texto 📷</string>
     <string name="gesto_subtitulo">Haz la seña con tu cara a la vista y luego baja las manos 👇</string>
+    <string name="gesto_subtitulo_letras">Solo letras: haz la letra y luego baja la mano 👇</string>
+    <string name="gesto_subtitulo_numeros">Solo números: muestra el número quieto, con la palma como en el video, y baja la mano 👇</string>
+    <string name="gesto_subtitulo_palabras">Solo palabras: haz la seña con tu cara a la vista y baja las manos 👇</string>
+    <string name="gesto_grupo_todo">Todo</string>
+    <string name="gesto_grupo_letras">Letras</string>
+    <string name="gesto_grupo_numeros">Números</string>
+    <string name="gesto_grupo_palabras">Palabras</string>
     <string name="gesto_sin_sena">No reconocí una seña 🤔</string>
     <string name="gesto_sin_sena_ayuda">Hazla otra vez, con la cara y las manos a la vista</string>
     <string name="gesto_no_seguro">🤔 No estoy seguro</string>

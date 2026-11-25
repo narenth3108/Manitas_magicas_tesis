@@ -176,7 +176,7 @@ Para salir de un juego toca la **✕** de arriba a la izquierda.
 4. **Cuando termines, baja las manos** (que salgan de la cámara). La app dice qué seña es y la escribe en la frase de abajo.
 5. **⌫** borra la última seña, **🗑** borra toda la frase y **🔄** cambia entre la cámara frontal y la trasera.
 
-La app reconoce **todas las señas del Diccionario**, sin tener que elegir nada antes:
+Arriba de la cámara puedes elegir **qué vas a señar**: **Todo** (todas las señas del Diccionario), **Letras**, **Números** o **Palabras**:
 
 | Qué | Señas |
 |---|---|
@@ -184,7 +184,9 @@ La app reconoce **todas las señas del Diccionario**, sin tener que elegir nada 
 | 🔢 Números | Del 0 al 10 |
 | 🗣️ Palabras | Las 133 palabras y expresiones del Diccionario (Mamá, Hola, Gracias, Perro, Rojo…) |
 
-**Para deletrear,** haz cada letra y baja la mano antes de la siguiente. Las letras y los números de una cifra seguidos se juntan: H-O-L-A se escribe «HOLA». Las palabras se separan con espacios: «Hola Mamá».
+Con **Todo**, la app busca entre las 171 señas. Si vas a practicar un solo grupo, elígelo: la app solo buscará entre esas señas y no confundirá, por ejemplo, el **2** con la **V** o el **5** con **Amarillo**. La app recuerda la última opción elegida.
+
+**Para los números,** muestra el número quieto un momento, con la palma hacia donde se ve en el video, y luego baja la mano. **Para deletrear,** haz cada letra y baja la mano antes de la siguiente. Las letras y los números de una cifra seguidos se juntan: H-O-L-A se escribe «HOLA». Las palabras se separan con espacios: «Hola Mamá».
 
 La app solo escribe la seña cuando está muy segura. Si no está segura, muestra «🤔 No estoy seguro» y las tres señas más parecidas («¿Era …?»). Si el movimiento no se parece a ninguna seña, dice «No reconocí una seña 🤔» y no escribe nada. En los dos casos, repite la seña un poco más despacio y de frente, con la cara y las manos a la vista.
 

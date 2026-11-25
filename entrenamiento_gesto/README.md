@@ -58,12 +58,15 @@ mira un cuadro suelto sino la seña completa:
      c) **rotación 3D** de ± 10° de la forma de la mano alrededor de la muñeca y **ruido** de 0,004.
      Las manos que no están quedan siempre en 0,0.
 
-   Además genera ejemplos de **«Sin seña»**: trozos de señas distintas pegados y cuadros sueltos
-   revueltos. Entrena la red **Conv1D + GRU bidireccional** (BatchNormalization, SpatialDropout1D y
+   A los **11 números** y a las señas que se hacen con su misma forma de mano (**V, W, Z, O y Amarillo**)
+   les da 520 variaciones más, un poco más fuertes (`--refuerzo-numeros 3`): eran las que más se
+   confundían entre sí (2 y V, 3 y W, 5 y Amarillo). Además genera ejemplos de **«Sin seña»**: trozos de
+   señas distintas pegados y cuadros sueltos revueltos. Entrena la red **Conv1D + GRU bidireccional** (BatchNormalization, SpatialDropout1D y
    Dropout; la GRU con `unroll=True` y `reset_after=True`), la exporta a TensorFlow Lite con
    `TFLITE_BUILTINS` (comprueba que no queden operaciones Flex y que el `.tflite` dé lo mismo que el
    modelo original) y la deja en `app/src/main/assets/gesto/senas/`. Escribe `informe_senas.txt`.
-4. `evaluar_modelo.py` compara modelos con **las mismas pruebas** (sirve para decidir cuál va a la app).
+4. `evaluar_modelo.py` compara modelos con **las mismas pruebas** (sirve para decidir cuál va a la app), y
+   `evaluar_numeros.py` mide los números con la decisión de la app, eligiendo «Todo» o «Números».
 
 Después, vuelve a compilar la app. **No hay que tocar código.**
 
@@ -76,28 +79,34 @@ y termina cuando las manos se bajan (medio segundo sin manos). Entonces `Decisio
 **cinco veces**, recortada de cinco maneras (completa, sin el 10 % del comienzo, sin el 10 % del final, sin
 el 5 % de cada lado y sin el 10 % de cada lado), y **solo escribe la seña si las cinco respuestas coinciden
 y la confianza promedio es de 85 % o más**. Si gana «Sin seña», no escribe nada y pide repetirla; si no
-está segura, muestra las tres señas más probables para que el niño elija.
+está segura, muestra las tres señas más probables para que el niño elija. Arriba de la cámara hay un
+**selector «Todo · Letras · Números · Palabras»**: con un grupo elegido, la app solo considera las señas de
+ese grupo (y «Sin seña»), así que un 2 no puede salir como V ni un 5 como Amarillo.
 
-**Resultado del modelo que trae la app** (`informe_senas.txt`): 100 % con las señas originales, 99,98 %
-en la validación y **99,2 %** en la prueba de estrés, con variaciones más fuertes que las del entrenamiento
-(top 3: 99,98 %); **99,1 %** si a la prueba de estrés se le suma el aumento cinemático. Por grupos, en la
-prueba de estrés: letras 98,5 %, números 95,2 % y palabras 99,6 %. Con la decisión de la app, de 1 710
-señas de la prueba de estrés escribió el 93,9 % y acertó el **99,7 %** de las que escribió (las demás las
-dejó como «no estoy seguro»); de 100 movimientos que no son seña, escribió **uno** como si fuera una seña.
-Pesa 1 339 kB y tarda unos 0,5 ms por predicción en el computador (2,6 ms las cinco). Los errores más
-frecuentes siguen siendo entre señas con la misma forma de mano (3 y W, 5 y Amarillo, V y 2, N y Ñ); por
-eso la app, cuando reconoce una de ellas, muestra también la parecida («¿o era …?», ver
-`SenasParecidas.kt`).
+**Resultado del modelo que trae la app** (`informe_senas.txt`): 100 % con las señas originales y con la
+validación, y **99,6 %** en la prueba de estrés, con variaciones más fuertes que las del entrenamiento
+(top 3: 100 %); también **99,6 %** si a la prueba de estrés se le suma el aumento cinemático. Por grupos, en
+la prueba de estrés: letras 99,1 %, números 98,8 % y palabras 99,7 %. Con la decisión de la app, de 1 710
+señas de la prueba de estrés escribió el 94,4 % y acertó el **99,9 %** de las que escribió (las demás las
+dejó como «no estoy seguro»); de 100 movimientos que no son seña, escribió **dos** como si fueran una seña.
+Pesa 1 339 kB y tarda unos 0,5 ms por predicción en el computador (2,3 ms las cinco). Los errores más
+frecuentes siguen siendo entre señas con la misma forma de mano (N y Ñ, 2 y V, 3 y W); por eso la app,
+cuando reconoce una de ellas, muestra también la parecida («¿o era …?», ver `SenasParecidas.kt`).
+
+**Los números** (`evaluar_numeros.py`, 220 números de la prueba de estrés con la decisión de la app): con
+«Todo», el modelo anterior escribía el 79,1 % y acertaba el 97,1 % (confundía el 5 con Amarillo y el 3 con
+la W); el modelo con refuerzo escribe el 90,0 % y acierta el 99,0 %. Eligiendo «Números» arriba de la
+cámara, escribe el 98,6 % y acierta el 99,5 %.
 
 ### Comparación con el modelo anterior (mismas pruebas, `evaluar_modelo.py`)
 
-| Prueba | Conv1D anterior (171 clases) | Conv1D + Bi-GRU, 50 por seña | **Conv1D + Bi-GRU, 260 por seña (app)** |
-|---|---|---|---|
-| Estrés (1 predicción) | 99,3 % | 98,4 % | 99,2 % |
-| Estrés + aumento cinemático | 96,0 % | 98,2 % | **99,1 %** |
-| Decisión de la app: se escriben / correctas | 95,5 % / 99,4 % | 91,8 % / 99,0 % | 93,9 % / **99,7 %** |
-| 100 movimientos que no son seña: escritos como seña | 25 | 4 | **1** |
-| Tamaño del `.tflite` | 2 002 kB | 1 339 kB | 1 339 kB |
+| Prueba | Conv1D anterior (171 clases) | Conv1D + Bi-GRU, 50 por seña | Conv1D + Bi-GRU, 260 por seña | **Conv1D + Bi-GRU, 260 por seña + refuerzo de números (app)** |
+|---|---|---|---|---|
+| Estrés (1 predicción) | 99,3 % | 98,4 % | 99,2 % | **99,6 %** |
+| Estrés + aumento cinemático | 96,0 % | 98,2 % | 99,1 % | **99,6 %** |
+| Decisión de la app: se escriben / correctas | 95,5 % / 99,4 % | 91,8 % / 99,0 % | 93,9 % / 99,7 % | **94,4 % / 99,9 %** |
+| 100 movimientos que no son seña: escritos como seña | 25 | 4 | **1** | 2 |
+| Tamaño del `.tflite` | 2 002 kB | 1 339 kB | 1 339 kB | 1 339 kB |
 
 La red anterior se caía más cuando la seña cambiaba de velocidad, de lugar o de ángulo (estrés +
 cinemático) y escribía una seña en 25 de 100 movimientos que no eran seña. La nueva aguanta mejor esos
@@ -152,6 +161,7 @@ la cara, distingue mejor las señas parecidas y reconoce también las letras con
 | `entrenar_senas.py` | Entrena y exporta el modelo de Seña a texto (`assets/gesto/senas/`) |
 | `aumento_cinematico.py` | Aumento cinemático: tiempo deformado, desplazamiento, rotación 3D y ruido |
 | `evaluar_modelo.py` | Compara modelos `.tflite` con las mismas pruebas |
+| `evaluar_numeros.py` | Mide los números con la decisión de la app, con «Todo» y con «Números» |
 | `caracteristicas_secuencia.py` | Convierte cada cuadro en 138 números y la seña en 32 cuadros (gemelo de la app) |
 | `caracteristicas.py` | Convierte los 21 puntos de una mano en 63 números (gemelo de la app) |
 | `informe_senas.txt` | Precisión y señas que más se confunden en el modelo de la app |

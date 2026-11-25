@@ -10,6 +10,9 @@ package com.manitasmagicas.app.ui.gesto
  * Si el modelo dice «Sin seña» (un movimiento que no es ninguna seña), no se escribe nada.
  * En otro caso, la app muestra las opciones más probables («No estoy seguro: ¿era…?»).
  *
+ * Si el niño eligió un grupo ([Grupo]: Letras, Números o Palabras), antes de decidir se dejan solo las
+ * señas de ese grupo y «Sin seña» ([filtrar]): así un 2 no puede salir como V ni un 5 como Amarillo.
+ *
  * Es el mismo cálculo que `vistas()` y `decidir()` de entrenamiento_gesto/entrenar_senas.py.
  * No depende de Android, así se prueba con pruebas unitarias (DecisionSenaTest).
  */
@@ -28,6 +31,38 @@ object DecisionSena {
     const val CLAVE_SIN_SENA = "_sin_sena"
 
     enum class Tipo { SENA, SIN_SENA, DUDA }
+
+    /** Qué señas puede escribir la app: todas o solo un grupo (lo elige el niño arriba de la cámara). */
+    enum class Grupo { TODO, LETRAS, NUMEROS, PALABRAS }
+
+    /** El grupo de una seña por su clave: "0"…"10" números, "A"…"Z" y "Ñ" letras, lo demás palabras. */
+    fun grupoDe(clave: String): Grupo? = when {
+        clave == CLAVE_SIN_SENA -> null
+        clave.isNotEmpty() && clave.all { it.isDigit() } -> Grupo.NUMEROS
+        clave.length == 1 -> Grupo.LETRAS
+        else -> Grupo.PALABRAS
+    }
+
+    /** Si la seña con esta clave se puede escribir con el grupo elegido («Sin seña» siempre se permite). */
+    fun permitida(clave: String, grupo: Grupo): Boolean =
+        grupo == Grupo.TODO || clave == CLAVE_SIN_SENA || grupoDe(clave) == grupo
+
+    /**
+     * Deja solo las señas del [grupo] (y «Sin seña») en cada respuesta del modelo y reparte de nuevo la
+     * probabilidad entre ellas para que sume 1. Con [Grupo.TODO] devuelve las respuestas tal cual.
+     *
+     * @param claves las claves de las etiquetas, en el mismo orden que las salidas del modelo
+     */
+    fun filtrar(probabilidades: List<FloatArray>, claves: List<String>, grupo: Grupo): List<FloatArray> {
+        if (grupo == Grupo.TODO) return probabilidades
+        val deja = BooleanArray(claves.size) { permitida(claves[it], grupo) }
+        return probabilidades.map { p ->
+            val q = FloatArray(p.size) { if (deja[it]) p[it] else 0f }
+            val suma = q.sum()
+            if (suma > 0f) for (i in q.indices) q[i] /= suma
+            q
+        }
+    }
 
     class Resultado(
         val tipo: Tipo,

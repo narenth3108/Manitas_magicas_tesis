@@ -31,6 +31,7 @@ Y aquí: informe_senas.txt (precisión y señas que más se confunden).
 
     python entrenar_senas.py                       # Conv1D + Bi-GRU, 260 variaciones por seña (el de la app)
     python entrenar_senas.py --por-sena 50         # la misma red con 50 variaciones por seña
+    python entrenar_senas.py --refuerzo-numeros 1  # sin el refuerzo de los números (y sus señas parecidas)
     python entrenar_senas.py --modelo cnn          # la red convolucional anterior, para comparar
     python evaluar_modelo.py carpeta1 carpeta2 …   # compara modelos con las mismas pruebas
 
@@ -65,6 +66,8 @@ SALIDA_APP = os.path.join(AQUI, "..", "app", "src", "main", "assets", "gesto", "
 ESCALA_MINIMA_PX = 4.0
 
 CLAVE_SIN_SENA = "_sin_sena"          # la última salida del modelo: "no es ninguna seña"
+# Señas que se hacen con la forma de mano de algún número (ver SenasParecidas.kt en la app)
+PARECIDAS_A_NUMEROS = {"V", "Z", "W", "O", "Amarillo"}
 UMBRAL_CONFIANZA = 0.85               # igual que DecisionSena.UMBRAL_CONFIANZA (Kotlin)
 VISTAS = [(0, 0), (10, 0), (0, 10), (5, 5), (10, 10)]   # % que se quita al comienzo y al final (igual que DecisionSena.VISTAS)
 
@@ -397,6 +400,8 @@ def main():
     ap.add_argument("--modelo", choices=["gru", "cnn"], default="gru")
     ap.add_argument("--sin-cinematico", action="store_true", help="no usar el aumento cinemático")
     ap.add_argument("--sin-clase-reposo", action="store_true", help="no agregar la clase «Sin seña»")
+    ap.add_argument("--refuerzo-numeros", type=int, default=3,
+                    help="los números (y las señas con su misma forma de mano) se multiplican esta cantidad de veces más")
     ap.add_argument("--epocas", type=int, default=60)
     ap.add_argument("--informe", default=os.path.join(AQUI, "informe_senas.txt"))
     ap.add_argument("--semilla", type=int, default=7)
@@ -429,6 +434,18 @@ def main():
 
     print("Generando variaciones…", flush=True)
     X_tr, y_tr = conjunto(senas, ancho, alto, args.por_sena, args.semilla, fuerza=1.0, cinematico=cinematico)
+    if args.refuerzo_numeros > 1:
+        # Los números se confunden con letras y palabras de la misma forma de mano (2/V, 3/W, 5/Amarillo, 0/O…):
+        # se les dan más ejemplos, un poco más variados, y también a esas señas parecidas para que el modelo
+        # aprenda la frontera entre ellas sin inclinarse hacia un lado.
+        refuerzo = [k for k, n in enumerate(nombres) if n.isdigit() or n in PARECIDAS_A_NUMEROS]
+        extra = args.por_sena * (args.refuerzo_numeros - 1)
+        X_r, y_r = conjunto([senas[k] for k in refuerzo], ancho, alto, extra, args.semilla + 20, fuerza=1.3,
+                            cinematico=cinematico)
+        X_tr = np.concatenate([X_tr, X_r])
+        y_tr = np.concatenate([y_tr, np.array(refuerzo)[y_r]])
+        print(f"Refuerzo: {len(refuerzo)} señas ({', '.join(nombres[k] for k in refuerzo)}) con {extra} variaciones más cada una",
+              flush=True)
     X_va, y_va = conjunto(senas, ancho, alto, 30, args.semilla + 1, fuerza=1.0, cinematico=cinematico)
     X_es, y_es = conjunto(senas, ancho, alto, 30, args.semilla + 2, fuerza=1.6, cinematico=False)
     X_ec, y_ec = conjunto(senas, ancho, alto, 30, args.semilla + 4, fuerza=1.6, cinematico=True)

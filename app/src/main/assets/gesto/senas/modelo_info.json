@@ -11,21 +11,21 @@
   "senas": 171,
   "fuente": "videos de las señas de la app (res/raw)",
   "precision_original": 1.0,
-  "precision_validacion": 0.9998,
-  "precision_estres": 0.9916,
-  "precision_estres_top3": 0.9998,
-  "precision_estres_cinematico": 0.9912,
+  "precision_validacion": 1.0,
+  "precision_estres": 0.9959,
+  "precision_estres_top3": 1.0,
+  "precision_estres_cinematico": 0.9957,
   "decision_app": {
     "total": 1710,
-    "escritas": 1606,
-    "aciertos": 1601,
+    "escritas": 1614,
+    "aciertos": 1612,
     "sin_sena": 0,
-    "duda": 104,
+    "duda": 96,
     "negativos": {
-      "sena": 1,
+      "sena": 2,
       "sin_sena": 96,
-      "duda": 3
+      "duda": 2
     }
   },
-  "fecha": "2026-11-17"
+  "fecha": "2026-11-24"
 }

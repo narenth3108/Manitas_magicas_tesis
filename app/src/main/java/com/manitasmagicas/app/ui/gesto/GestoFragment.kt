@@ -36,9 +36,11 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * Seña a texto: UN solo modo que reconoce las 171 señas del diccionario (27 letras, los números del
- * 0 al 10 y 133 palabras) con un solo modelo de TensorFlow Lite (assets/gesto/senas). No hay que
- * elegir entre letras, números o palabras: la persona hace la seña y baja las manos.
+ * Seña a texto: UN solo modelo de TensorFlow Lite (assets/gesto/senas) que reconoce las 171 señas del
+ * diccionario (27 letras, los números del 0 al 10 y 133 palabras). La persona hace la seña y baja las manos.
+ * Arriba hay un selector (Todo · Letras · Números · Palabras): con «Todo» se consideran todas las señas; con
+ * un grupo, solo las de ese grupo (DecisionSena.filtrar), así las señas de otro grupo con la misma forma de
+ * mano no compiten (2 y V, 3 y W, 5 y Amarillo).
  *
  *   cámara (CameraX) → MediaPipe Hand Landmarker (las dos manos) + MediaPipe Face Detector (la cara,
  *          como referencia de DÓNDE se hace la seña)
@@ -70,6 +72,8 @@ class GestoFragment : Fragment() {
     @Volatile private var clasificador: ClasificadorSenas? = null
     private val segmentador = SegmentadorSenas()
     private var mostrandoSena = false
+    /** El grupo elegido arriba (se lee en el hilo de MediaPipe). */
+    @Volatile private var grupo = DecisionSena.Grupo.TODO
     private var ejecutor: ExecutorService? = null
     private var proveedorCamara: ProcessCameraProvider? = null
 
@@ -122,6 +126,7 @@ class GestoFragment : Fragment() {
             abrirRecolector(true)
             true
         }
+        configurarGrupos()
         configurarRecolector()
         mostrarFrase()
         cargarClasificador()
@@ -406,7 +411,9 @@ class GestoFragment : Fragment() {
             // solo se escribe si las 5 coinciden y la confianza promedio pasa el 85 %
             val respuestas = DecisionSena.recortes(sena).map { c.clasificar(it) ?: return }
             val indiceSinSena = c.etiquetas.indexOfFirst { it.clave == DecisionSena.CLAVE_SIN_SENA }
-            val decision = DecisionSena.decidir(respuestas, indiceSinSena)
+            // Si el niño eligió Letras, Números o Palabras, solo se consideran las señas de ese grupo
+            val filtradas = DecisionSena.filtrar(respuestas, c.etiquetas.map { it.clave }, grupo)
+            val decision = DecisionSena.decidir(filtradas, indiceSinSena)
             manejador.post { mostrarSena(c, decision, indiceSinSena) }
         } else {
             val hayCara = cara != null
@@ -478,8 +485,9 @@ class GestoFragment : Fragment() {
             // «¿o era …?»: la segunda opción del modelo si también es probable o, si no, la seña que se hace
             // con la misma forma de mano (2 y V, 3 y W, N y Ñ…: ver SenasParecidas)
             val segunda = mejores.firstOrNull { it != primera }
-            val otra = if (segunda != null && p[segunda] >= UMBRAL_OTRA_OPCION) segunda
-                else SenasParecidas.alternativa(primera, c.etiquetas.map { it.clave }, p)
+            val otra = (if (segunda != null && p[segunda] >= UMBRAL_OTRA_OPCION) segunda
+                else SenasParecidas.alternativa(primera, c.etiquetas.map { it.clave }, p))
+                ?.takeIf { DecisionSena.permitida(c.etiquetas[it].clave, grupo) }
             b.textoConfianza.text = if (otra != null) {
                 getString(R.string.gesto_confianza, (p[primera] * 100).toInt()) + " · " +
                     getString(R.string.gesto_palabras_o_era, c.etiquetas[otra].textoPantalla)
@@ -497,6 +505,63 @@ class GestoFragment : Fragment() {
             )
             b.barraMantener.progress = 0
         }
+    }
+
+    // ───────────────────────── Selector de grupo (Todo · Letras · Números · Palabras) ─────────────────────────
+
+    private fun botonesGrupo() = listOf(
+        binding.btnGrupoTodo to DecisionSena.Grupo.TODO,
+        binding.btnGrupoLetras to DecisionSena.Grupo.LETRAS,
+        binding.btnGrupoNumeros to DecisionSena.Grupo.NUMEROS,
+        binding.btnGrupoPalabras to DecisionSena.Grupo.PALABRAS
+    )
+
+    private fun configurarGrupos() {
+        // Se recuerda el último grupo elegido
+        val guardado = requireContext().getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+            .getString(PREF_GRUPO, null)
+        grupo = DecisionSena.Grupo.values().firstOrNull { it.name == guardado } ?: DecisionSena.Grupo.TODO
+        for ((vista, g) in botonesGrupo()) {
+            vista.setOnClickListener { elegirGrupo(g) }
+        }
+        pintarGrupos()
+    }
+
+    private fun elegirGrupo(nuevo: DecisionSena.Grupo) {
+        if (nuevo == grupo) return
+        grupo = nuevo
+        requireContext().getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+            .edit().putString(PREF_GRUPO, nuevo.name).apply()
+        pintarGrupos()
+        // La última seña mostrada era con el otro grupo: se vuelve a esperar una seña
+        mostrandoSena = false
+        val b = _binding ?: return
+        b.textoReconocido.setText(R.string.gesto_palabras_haz_sena)
+        b.textoReconocido.setTextColor(ContextCompat.getColor(requireContext(), R.color.ink_soft))
+        b.textoReconocido.textSize = 26f
+        b.textoConfianza.text = ""
+        b.barraMantener.progress = 0
+    }
+
+    private fun pintarGrupos() {
+        val b = _binding ?: return
+        val blanco = ContextCompat.getColor(requireContext(), android.R.color.white)
+        val violeta = ContextCompat.getColor(requireContext(), R.color.violet_dark)
+        // El grupo elegido es una píldora blanca sobre el encabezado
+        for ((vista, g) in botonesGrupo()) {
+            val activo = g == grupo
+            vista.setBackgroundResource(if (activo) R.drawable.bg_segmento_activo else 0)
+            vista.setTextColor(if (activo) violeta else blanco)
+            vista.isSelected = activo
+        }
+        b.textoSubtitulo.setText(
+            when (grupo) {
+                DecisionSena.Grupo.TODO -> R.string.gesto_subtitulo
+                DecisionSena.Grupo.LETRAS -> R.string.gesto_subtitulo_letras
+                DecisionSena.Grupo.NUMEROS -> R.string.gesto_subtitulo_numeros
+                DecisionSena.Grupo.PALABRAS -> R.string.gesto_subtitulo_palabras
+            }
+        )
     }
 
     /** Una letra (A, Ñ…) o un número (0…10): se muestran sin dibujo y en la frase se pegan entre sí. */
@@ -660,6 +725,8 @@ class GestoFragment : Fragment() {
     }
 
     companion object {
+        private const val PREFS = "sena_a_texto"
+        private const val PREF_GRUPO = "grupo"
         private const val MUESTRAS_POR_TOMA = 100
         private const val INTERVALO_MUESTRAS_MS = 100L
 

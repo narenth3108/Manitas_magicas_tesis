@@ -1,6 +1,10 @@
 package com.manitasmagicas.app.ui.gesto
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DecisionSenaTest {
@@ -54,5 +58,44 @@ class DecisionSenaTest {
         // Una seña de 6 cuadros es muy corta para recortarla: todas las vistas son la seña completa
         val corta = List(6) { i -> FloatArray(tam) { i.toFloat() } }
         DecisionSena.recortes(corta).forEach { assertEquals(0f, it[0]) }
+    }
+
+    // ───────────── Grupos (Todo · Letras · Números · Palabras) ─────────────
+
+    private val claves = listOf("2", "V", "Amarillo", "5", "A", DecisionSena.CLAVE_SIN_SENA)
+
+    @Test
+    fun cadaClaveTieneSuGrupo() {
+        assertEquals(DecisionSena.Grupo.NUMEROS, DecisionSena.grupoDe("0"))
+        assertEquals(DecisionSena.Grupo.NUMEROS, DecisionSena.grupoDe("10"))
+        assertEquals(DecisionSena.Grupo.LETRAS, DecisionSena.grupoDe("Ñ"))
+        assertEquals(DecisionSena.Grupo.PALABRAS, DecisionSena.grupoDe("Amarillo"))
+        assertNull(DecisionSena.grupoDe(DecisionSena.CLAVE_SIN_SENA))
+    }
+
+    @Test
+    fun conNumerosUnDosNoPuedeSalirComoV() {
+        // El modelo cree que es V, pero el niño eligió Números: se escribe el 2
+        val respuestas = List(5) { prob(0.30f, 0.65f, 0.02f, 0.01f, 0.01f, 0.01f) }
+        val filtradas = DecisionSena.filtrar(respuestas, claves, DecisionSena.Grupo.NUMEROS)
+        filtradas.forEach {
+            assertEquals(1f, it.sum(), 1e-5f)
+            assertEquals(0f, it[1])               // V
+            assertEquals(0f, it[2])               // Amarillo
+            assertEquals(0f, it[4])               // A
+        }
+        val r = DecisionSena.decidir(filtradas, indiceSinSena = 5)
+        assertEquals(0, r.clase)
+        assertEquals(DecisionSena.Tipo.SENA, r.tipo)
+    }
+
+    @Test
+    fun conTodoNoCambiaNadaYSinSenaSiemprePuedeGanar() {
+        val respuestas = List(5) { prob(0.1f, 0.1f, 0.1f, 0.1f, 0.1f, 0.5f) }
+        assertSame(respuestas, DecisionSena.filtrar(respuestas, claves, DecisionSena.Grupo.TODO))
+        val r = DecisionSena.decidir(DecisionSena.filtrar(respuestas, claves, DecisionSena.Grupo.LETRAS), indiceSinSena = 5)
+        assertEquals(DecisionSena.Tipo.SIN_SENA, r.tipo)
+        assertTrue(DecisionSena.permitida(DecisionSena.CLAVE_SIN_SENA, DecisionSena.Grupo.PALABRAS))
+        assertFalse(DecisionSena.permitida("V", DecisionSena.Grupo.NUMEROS))
     }
 }

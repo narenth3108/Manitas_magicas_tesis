@@ -12,7 +12,7 @@
 ![TensorFlow Lite](https://img.shields.io/badge/TensorFlow%20Lite-2.16.1-FF6F00?logo=tensorflow&logoColor=white)
 ![Room](https://img.shields.io/badge/Room-2.6.1-4285F4)
 ![Señas](https://img.shields.io/badge/se%C3%B1as%20LSC-171-8B5CF6)
-![Pruebas](https://img.shields.io/badge/pruebas%20unitarias-99-2EA44F)
+![Pruebas](https://img.shields.io/badge/pruebas%20unitarias-102-2EA44F)
 
 [Manual de instalación](docs/MANUAL_DE_INSTALACION.md) · [Manual de usuario](docs/MANUAL_DE_USUARIO.md) · [Manual técnico](docs/MANUAL_TECNICO.md) · [Vocabulario](docs/VOCABULARIO.md) · [Entrenamiento del modelo](entrenamiento_gesto/README.md)
 
@@ -86,7 +86,7 @@ Cada juego tiene los niveles **Fácil, Medio y Difícil**. Terminar un nivel da 
 | MediaPipe Tasks Vision | 0.10.29 | Detección de los 21 puntos de cada mano y de la cara |
 | TensorFlow Lite | 2.16.1 | Modelo de seña → texto (Conv1D + GRU bidireccional sobre la secuencia de cuadros, 171 señas + «Sin seña», solo operaciones estándar), ejecutado con el intérprete de TensorFlow Lite para Java desde Kotlin |
 | SpeechRecognizer de Android | — | Reconocimiento de voz en español de Colombia |
-| JUnit | 4.13.2 | 99 pruebas unitarias |
+| JUnit | 4.13.2 | 102 pruebas unitarias |
 | Python + TensorFlow + MediaPipe | 3.10+ · ≥ 2.16 · ≥ 0.10.29 | Muestras desde los videos y entrenamiento ([`entrenamiento_gesto`](entrenamiento_gesto)) |
 
 ## 🏗️ Arquitectura
@@ -117,7 +117,7 @@ Manitas_magicas_tesis/
 │       │   │       └── db/              Base de datos Room (versión 4)
 │       │   ├── res/raw/                 171 videos de las señas (sena_*.mp4)
 │       │   └── assets/gesto/            Modelos de MediaPipe (manos y cara) y el clasificador de señas (senas/)
-│       └── test/                        99 pruebas unitarias (JUnit)
+│       └── test/                        102 pruebas unitarias (JUnit)
 ├── entrenamiento_gesto/                 Scripts de Python: muestras desde los videos y entrenamiento
 ├── docs/                                Manuales, vocabulario, capturas y diagramas
 ├── build.gradle.kts · settings.gradle.kts · gradle.properties
@@ -143,7 +143,7 @@ Para generar el instalador: **Build → Build App Bundle(s) / APK(s) → Build A
 - ✅ Videos de las señas validados el 22 de julio de 2026 por la docente Ixchel Natali Ulcue Cardona, especialista en educación.
 - ✅ Cadena completa de seña → texto (cámara, MediaPipe, clasificador y estabilización) probada en un celular real.
 - ✅ Seña → texto reconoce las **171 señas del diccionario** en un solo modo y con un solo modelo: las 27 letras del alfabeto manual (con J, Ñ, S, X y Z), los números del 0 al 10 y las 133 palabras. El modelo mira la seña completa (las dos manos y dónde están respecto a la cara, desde que aparecen hasta que se bajan) y se entrenó con los videos de las señas de la app, multiplicados con un aumento cinemático sin grabar videos nuevos (ver [`entrenamiento_gesto`](entrenamiento_gesto/README.md)). Solo escribe la seña si cinco recortes de ella coinciden con al menos 85 % de confianza.
-- ✅ El modelo de seña → texto pasó las pruebas con variaciones de los videos (99,2 % en la prueba de estrés; de 100 movimientos que no son seña, escribió uno). Falta probar esta versión nueva (Conv1D + GRU bidireccional) con una persona frente a la cámara.
+- ✅ El modelo de seña → texto pasó las pruebas con variaciones de los videos (99,6 % en la prueba de estrés; de 100 movimientos que no son seña, escribió dos). Falta probar esta versión nueva (Conv1D + GRU bidireccional) con una persona frente a la cámara.
 - ✅ Aplicación terminada. Manuales de [instalación](docs/MANUAL_DE_INSTALACION.md), de [uso](docs/MANUAL_DE_USUARIO.md) y [técnico](docs/MANUAL_TECNICO.md) en la carpeta `docs/`.
 - 📝 La aplicación se valida mediante juicio de expertos en LSC, educación inclusiva e ingeniería de software (23 ítems Likert en seis dimensiones).
 
