@@ -3,69 +3,84 @@ Arquitectura: Conv1D + GRU bidireccional  |  aumento cinemático: sí  |  clase 
 Fecha: 2026-11-25   |   TensorFlow 2.16.2
 
 Señas: 171   |   Entrada: 32 cuadros × 138 números
-Entrenamiento: 53300 secuencias (260 variaciones por seña)
+Entrenamiento: 54860 secuencias (260 variaciones por seña)
 Tamaño del .tflite: 1338.7 kB
 
 Seña original (sin variaciones):  100.0 %   top 3: 100.0 %
 Validación (otras variaciones):   100.0 %   top 3: 100.0 %
 Prueba de estrés (variaciones más fuertes que las del entrenamiento):
                                    99.6 %   top 3: 100.0 %
-Estrés + aumento cinemático:       99.6 %   top 3: 100.0 %
+Estrés + aumento cinemático:       99.7 %   top 3: 100.0 %
 Diferencia Keras ↔ TFLite: 1.19e-07   |   operaciones: ADD, CONCATENATION, CONV_2D, EXPAND_DIMS, FILL, FULLY_CONNECTED, LOGISTIC, MAX_POOL_2D, MUL, PACK, RESHAPE, SHAPE, SOFTMAX, SPLIT, SPLIT_V, STRIDED_SLICE, SUB, TANH, TRANSPOSE, UNPACK
 
 Decisión de la app (5 recortes, todos de acuerdo, confianza ≥ 0.85), 1710 señas de la prueba de estrés:
-  se escribieron 1627 (95.1 %), de ellas correctas 1623 (99.8 %); «no estoy seguro»: 83; «sin seña»: 0
-  Movimientos que no son seña (100): {'sena': 2, 'sin_sena': 89, 'duda': 9}
+  se escribieron 1615 (94.4 %), de ellas correctas 1615 (100.0 %); «no estoy seguro»: 95; «sin seña»: 0
+  Movimientos que no son seña (100): {'sena': 4, 'sin_sena': 90, 'duda': 6}
 
-Números que solo cambian por el movimiento (decisión de la app, 20 variaciones de estrés por caso):
+Señas que solo cambian por el movimiento (decisión de la app con «Todo», 20 variaciones de estrés por caso):
   6 (video original)                   18/20 bien escritas
   1 (video original)                   20/20 bien escritas
-  6 sin movimiento → 1                 19/20 bien escritas
+  6 sin movimiento → 1                 20/20 bien escritas
   1 con el movimiento del 6 → 6        20/20 bien escritas
   7 (video original)                   17/20 bien escritas
   2 (video original)                   16/20 bien escritas
   7 sin movimiento → 2                 20/20 bien escritas
   2 con el movimiento del 7 → 7        19/20 bien escritas
   8 (video original)                   20/20 bien escritas
-  3 (video original)                   11/20 bien escritas
-  8 sin movimiento → 3                 10/20 bien escritas
+  3 (video original)                   10/20 bien escritas
+  8 sin movimiento → 3                 12/20 bien escritas
   3 con el movimiento del 8 → 8        20/20 bien escritas
-  9 (video original)                   19/20 bien escritas
+  9 (video original)                   20/20 bien escritas
   4 (video original)                   20/20 bien escritas
-  9 sin movimiento → 4                 19/20 bien escritas
+  9 sin movimiento → 4                 20/20 bien escritas
   4 con el movimiento del 9 → 9        20/20 bien escritas
-  Total: 288/320 (90.0 %)
+  10 (video original)                  18/20 bien escritas
+  A (video original)                   20/20 bien escritas
+  10 sin movimiento → A                20/20 bien escritas
+  A con el movimiento de 10 → 10       20/20 bien escritas
+  Ñ (video original)                   15/20 bien escritas
+  N (video original)                   20/20 bien escritas
+  Ñ sin movimiento → N                 19/20 bien escritas
+  N con el movimiento de Ñ → Ñ         19/20 bien escritas
+  Amarillo (video original)            20/20 bien escritas
+  5 (video original)                   20/20 bien escritas
+  Amarillo sin movimiento → 5          20/20 bien escritas
+  5 con el movimiento de Amarillo → Amarillo 20/20 bien escritas
+  A quieta al final de Tía → A         20/20 bien escritas
+  Total: 543/580 (93.6 %)
 
 Estos números se miden con variaciones de los videos de la app: dicen que el modelo aprendió las señas.
 
 Señas con menos aciertos en la prueba de estrés:
-  N                           86.7 %
-  2                           90.0 %
-  Cuello                      93.3 %
+  Cuello                      86.7 %
+  Diente                      93.3 %
+  3                           93.3 %
+  Enojado                     96.7 %
   Adiós                       96.7 %
   Ojos                        96.7 %
   Boca                        96.7 %
   Llamar a mamá               96.7 %
-  1                           96.7 %
-  3                           96.7 %
-  4                           96.7 %
-  5                           96.7 %
+  Llamar al profesor          96.7 %
+  2                           96.7 %
+  7                           96.7 %
   9                           96.7 %
-  W                           96.7 %
-  Mamá                       100.0 %
-  Papá                       100.0 %
+  B                           96.7 %
+  N                           96.7 %
+  Ñ                           96.7 %
 
 Confusiones más frecuentes en la prueba de estrés (real → dijo el modelo, veces):
-  N                          → Ñ                          4
-  2                          → V                          3
-  Cuello                     → Sed                        2
+  Cuello                     → Sed                        3
+  Diente                     → Boca                       2
+  3                          → W                          2
+  Enojado                    → Feliz                      1
   Adiós                      → Amarillo                   1
   Ojos                       → Papá                       1
   Boca                       → Ojos                       1
+  Cuello                     → Lo siento                  1
   Llamar a mamá              → Mamá                       1
-  1                          → 6                          1
-  3                          → W                          1
-  4                          → 9                          1
-  5                          → Amarillo                   1
+  Llamar al profesor         → Cuchara                    1
+  2                          → V                          1
+  7                          → 2                          1
   9                          → 4                          1
-  W                          → 3                          1
+  B                          → 4                          1
+  N                          → Ñ                          1

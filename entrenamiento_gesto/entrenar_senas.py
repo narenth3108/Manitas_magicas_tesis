@@ -15,10 +15,11 @@ Cómo se entrena:
        - el aumento cinemático sobre los vectores ya normalizados (aumento_cinematico.py): tiempo
          deformado (80 %–120 %, por tramos), desplazamiento de ± 0,15 anchos de cara en la ubicación,
          rotación 3D de ± 10° y ruido de 0,004 en las manos que están (las ausentes quedan en 0).
-  3. Números que solo cambian por el movimiento (1/6, 2/7, 3/8 y 4/9, ver pares_movimiento.py): con un solo
-     video por seña, el modelo los separaba por detalles de cada grabación y no por el movimiento. Se arman
-     videos "contrafactuales" con los puntos de la mano (el 6 con la mano quieta → 1; el 1 con el movimiento
-     del 6 → 6) para que lo único que los separe sea el movimiento.
+  3. Señas que solo cambian por el movimiento (1/6, 2/7, 3/8, 4/9, A/10, N/Ñ y 5/Amarillo, ver
+     pares_movimiento.py): con un solo video por seña, el modelo las separaba por detalles de cada grabación y
+     no por el movimiento. Se arman videos "contrafactuales" con los puntos de la mano (el 6 con la mano quieta
+     → 1; el 1 con el movimiento del 6 → 6) para que lo único que las separe sea el movimiento, y se agregan
+     como ejemplos de A los tramos quietos en A del final de Prima y Hermana.
   4. Cada seña son 32 cuadros × 138 números (caracteristicas_secuencia.py, gemelo de
      CaracteristicasSecuencia.kt). El modelo es Conv1D + GRU bidireccional (--modelo gru, por defecto)
      o la red convolucional anterior (--modelo cnn), para comparar.
@@ -36,10 +37,10 @@ Y aquí: informe_senas.txt (precisión y señas que más se confunden).
     python entrenar_senas.py                       # Conv1D + Bi-GRU, 260 variaciones por seña (el de la app)
     python entrenar_senas.py --por-sena 50         # la misma red con 50 variaciones por seña
     python entrenar_senas.py --refuerzo-numeros 1  # sin el refuerzo de los números (y sus señas parecidas)
-    python entrenar_senas.py --sin-pares-movimiento  # sin los contrafactuales de 1/6, 2/7, 3/8 y 4/9
+    python entrenar_senas.py --sin-pares-movimiento  # sin los contrafactuales (1/6, 2/7, 3/8, 4/9, A/10, N/Ñ, 5/Amarillo)
     python entrenar_senas.py --modelo cnn          # la red convolucional anterior, para comparar
     python evaluar_modelo.py carpeta1 carpeta2 …   # compara modelos con las mismas pruebas
-    python evaluar_movimiento.py carpeta1 …         # ¿separa 1/6, 2/7, 3/8 y 4/9 por el movimiento?
+    python evaluar_movimiento.py carpeta1 …         # ¿separa por el movimiento las señas con la misma forma?
 
 Con 50 variaciones por seña la red ya mejora a la anterior; con 260 fue mejor en todas las pruebas
 (ver README.md) y el .tflite pesa lo mismo, por eso es la que lleva la app.
@@ -410,7 +411,7 @@ def main():
     ap.add_argument("--refuerzo-numeros", type=int, default=3,
                     help="los números (y las señas con su misma forma de mano) se multiplican esta cantidad de veces más")
     ap.add_argument("--sin-pares-movimiento", action="store_true",
-                    help="no armar los contrafactuales de 1/6, 2/7, 3/8 y 4/9 (ver pares_movimiento.py)")
+                    help="no armar los contrafactuales de las señas que solo cambian por el movimiento (ver pares_movimiento.py)")
     ap.add_argument("--epocas", type=int, default=60)
     ap.add_argument("--informe", default=os.path.join(AQUI, "informe_senas.txt"))
     ap.add_argument("--semilla", type=int, default=11, help="semilla del entrenamiento (11 = el modelo de la app)")
@@ -451,8 +452,10 @@ def main():
         # aprenda la frontera entre ellas sin inclinarse hacia un lado.
         refuerzo = [k for k, n in enumerate(nombres) if n.isdigit() or n in PARECIDAS_A_NUMEROS]
         extra = args.por_sena * (args.refuerzo_numeros - 1)
-        # 1/6, 2/7, 3/8 y 4/9: la mayor parte del refuerzo sale de los videos contrafactuales, para que los dos
-        # "estilos" de grabación aparezcan en las dos clases y solo el movimiento las separe.
+        # Señas que solo cambian por el movimiento (1/6, 2/7, 3/8, 4/9, A/10, N/Ñ, 5/Amarillo): la mayor parte del
+        # refuerzo sale de los videos contrafactuales (y, para la A, de los tramos quietos de Prima y Hermana), para
+        # que los dos "estilos" de grabación aparezcan en las dos clases y solo el movimiento las separe. A, N y Ñ
+        # no estaban en el refuerzo de los números: reciben el mismo número de variaciones de más.
         pares = {} if args.sin_pares_movimiento else fuentes_contrafactuales(senas, ancho, alto)
         normales = [k for k in refuerzo if k not in pares]
         X_r, y_r = conjunto([senas[k] for k in normales], ancho, alto, extra, args.semilla + 20, fuerza=1.3,
@@ -525,7 +528,8 @@ def main():
             neg_tipos[decidir(probar_tflite(contenido, vistas(f)), sin_idx)[2]] += 1
         decision["negativos"] = {k: int(v) for k, v in neg_tipos.items()}
 
-    # ¿Separa 1/6, 2/7, 3/8 y 4/9 por el movimiento? (casos distintos de los de entrenamiento: otra amplitud y otro momento)
+    # ¿Separa por el movimiento las señas con la misma forma? (casos distintos de los de entrenamiento: otra
+    # amplitud y otro momento del movimiento, y la A quieta del final de Tía, que no se usa para entrenar)
     movimiento = []
     for i, (desc, fuente, esperada) in enumerate(casos_de_prueba(senas, ancho, alto)):
         seqs, _ = conjunto_completo([fuente], ancho, alto, 20, 40 + i, fuerza=1.3)
@@ -607,7 +611,7 @@ def main():
         if con_reposo:
             f.write(f"  Movimientos que no son seña (100): {decision['negativos']}\n")
         f.write("\n")
-        f.write("Números que solo cambian por el movimiento (decisión de la app, 20 variaciones de estrés por caso):\n")
+        f.write("Señas que solo cambian por el movimiento (decisión de la app con «Todo», 20 variaciones de estrés por caso):\n")
         for desc, bien, n in movimiento:
             f.write(f"  {desc:<36} {bien:2d}/{n} bien escritas\n")
         b_mov, n_mov = sum(b for _, b, _ in movimiento), sum(n for _, _, n in movimiento)
