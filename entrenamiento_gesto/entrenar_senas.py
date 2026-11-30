@@ -11,7 +11,8 @@ Cómo se entrena:
   1. De cada video se toma la seña: desde el primer cuadro en que aparece una mano hasta el último.
   2. Como hay UN solo video por seña, cada seña se multiplica (por defecto 260 veces) combinando:
        - variaciones realistas de la escena (ver `variar`): otra mano (espejo), celular girado, brazos más
-         cortos y manos de niño, cuadros perdidos, temblor de MediaPipe, manos bajando al final…
+         cortos y manos de niño, cuadros perdidos, temblor de MediaPipe, manos bajando al final, y le puede
+         faltar hasta el 25 % del comienzo y el 20 % del final (como cuando la cámara ve la mano tarde)…
        - el aumento cinemático sobre los vectores ya normalizados (aumento_cinematico.py): tiempo
          deformado (80 %–120 %, por tramos), desplazamiento de ± 0,15 anchos de cara en la ubicación,
          rotación 3D de ± 10° y ruido de 0,004 en las manos que están (las ausentes quedan en 0).
@@ -20,6 +21,7 @@ Cómo se entrena:
      no por el movimiento. Se arman videos "contrafactuales" con los puntos de la mano (el 6 con la mano quieta
      → 1; el 1 con el movimiento del 6 → 6) para que lo único que las separe sea el movimiento, y se agregan
      como ejemplos de A los tramos quietos en A del final de Prima y Hermana.
+     Además, 1 040 ejemplos de «Sin seña» (4 × 260): trozos de señas pegados y cuadros revueltos.
   4. Cada seña son 32 cuadros × 138 números (caracteristicas_secuencia.py, gemelo de
      CaracteristicasSecuencia.kt). El modelo es Conv1D + GRU bidireccional (--modelo gru, por defecto)
      o la red convolucional anterior (--modelo cnn), para comparar.
@@ -38,6 +40,7 @@ Y aquí: informe_senas.txt (precisión y señas que más se confunden).
     python entrenar_senas.py --por-sena 50         # la misma red con 50 variaciones por seña
     python entrenar_senas.py --refuerzo-numeros 1  # sin el refuerzo de los números (y sus señas parecidas)
     python entrenar_senas.py --sin-pares-movimiento  # sin los contrafactuales (1/6, 2/7, 3/8, 4/9, A/10, N/Ñ, 5/Amarillo)
+    python entrenar_senas.py --recorte-inicio 0.12 --recorte-fin 0.10 --negativos 2   # como el modelo del 25 de noviembre
     python entrenar_senas.py --modelo cnn          # la red convolucional anterior, para comparar
     python evaluar_modelo.py carpeta1 carpeta2 …   # compara modelos con las mismas pruebas
     python evaluar_movimiento.py carpeta1 …         # ¿separa por el movimiento las señas con la misma forma?
@@ -148,10 +151,14 @@ def secuencia_limpia(sena, ancho, alto):
 
 # ─────────────────────────── Variaciones ───────────────────────────
 
-def variar(sena, ancho, alto, rng, fuerza=1.0, completa=False):
+RECORTE_PRUEBAS = (0.12, 0.10)   # recorte máximo del inicio y del final en las pruebas (por la fuerza)
+
+
+def variar(sena, ancho, alto, rng, fuerza=1.0, completa=False, recorte=RECORTE_PRUEBAS):
     """
     Devuelve una versión distinta y realista de la seña, ya convertida en (PASOS, 138).
     fuerza = 1 para entrenar; > 1 para la prueba de estrés (variaciones más grandes que las del entrenamiento).
+    recorte = (máximo del inicio, máximo del final), en fracción de la seña, antes de multiplicar por la fuerza.
     """
     P = sena["P"]
     n = len(P)
@@ -162,8 +169,8 @@ def variar(sena, ancho, alto, rng, fuerza=1.0, completa=False):
     fx0, fy0, fw0 = sena["cara"][0] * ancho, sena["cara"][1] * alto, sena["cara"][2] * ancho
 
     # 1) Tiempo: se recorta un poco el inicio y el final, y se cambia la velocidad (no siempre pareja).
-    a = int(rng.uniform(0, 0.12 * fuerza) * n)
-    b = n - int(rng.uniform(0, 0.10 * fuerza) * n)
+    a = int(rng.uniform(0, min(0.3, recorte[0] * fuerza)) * n)
+    b = n - int(rng.uniform(0, min(0.3, recorte[1] * fuerza)) * n)
     if b - a < max(6, n // 2):
         a, b = 0, n
     m = int(rng.integers(18, 80))                       # cuadros que "vio" el celular (otro fps)
@@ -232,7 +239,7 @@ def variar(sena, ancho, alto, rng, fuerza=1.0, completa=False):
     return f[indices_remuestreo(len(f))]
 
 
-def conjunto(senas, ancho, alto, por_sena, semilla, fuerza, cinematico=True):
+def conjunto(senas, ancho, alto, por_sena, semilla, fuerza, cinematico=True, recorte=RECORTE_PRUEBAS):
     """Variaciones de cada seña, ya en (PASOS, 138)."""
     rng = np.random.default_rng(semilla)
     Xs = np.empty((len(senas) * por_sena, PASOS, TAMANO_CUADRO), dtype=np.float32)
@@ -240,7 +247,7 @@ def conjunto(senas, ancho, alto, por_sena, semilla, fuerza, cinematico=True):
     i = 0
     for clase, sena in enumerate(senas):
         for _ in range(por_sena):
-            f = variar(sena, ancho, alto, rng, fuerza, completa=True)
+            f = variar(sena, ancho, alto, rng, fuerza, completa=True, recorte=recorte)
             Xs[i] = aumentar(f, rng) if cinematico else f[indices_remuestreo(len(f))]
             ys[i] = clase
             i += 1
@@ -412,6 +419,12 @@ def main():
                     help="los números (y las señas con su misma forma de mano) se multiplican esta cantidad de veces más")
     ap.add_argument("--sin-pares-movimiento", action="store_true",
                     help="no armar los contrafactuales de las señas que solo cambian por el movimiento (ver pares_movimiento.py)")
+    ap.add_argument("--recorte-inicio", type=float, default=0.25,
+                    help="cuánto puede faltar del comienzo de la seña en el entrenamiento (antes era 0,12): "
+                         "así la reconoce aunque la cámara se pierda el principio")
+    ap.add_argument("--recorte-fin", type=float, default=0.20, help="lo mismo para el final (antes era 0,10)")
+    ap.add_argument("--negativos", type=int, default=4,
+                    help="ejemplos de «Sin seña» = este número × --por-sena (4 → 1 040; antes era 2)")
     ap.add_argument("--epocas", type=int, default=60)
     ap.add_argument("--informe", default=os.path.join(AQUI, "informe_senas.txt"))
     ap.add_argument("--semilla", type=int, default=11, help="semilla del entrenamiento (11 = el modelo de la app)")
@@ -445,7 +458,8 @@ def main():
     sin_idx = n_senas if con_reposo else -1
 
     print("Generando variaciones…", flush=True)
-    X_tr, y_tr = conjunto(senas, ancho, alto, args.por_sena, args.semilla, fuerza=1.0, cinematico=cinematico)
+    rec = (args.recorte_inicio, args.recorte_fin)
+    X_tr, y_tr = conjunto(senas, ancho, alto, args.por_sena, args.semilla, fuerza=1.0, cinematico=cinematico, recorte=rec)
     if args.refuerzo_numeros > 1:
         # Los números se confunden con letras y palabras de la misma forma de mano (2/V, 3/W, 5/Amarillo, 0/O…):
         # se les dan más ejemplos, un poco más variados, y también a esas señas parecidas para que el modelo
@@ -459,7 +473,7 @@ def main():
         pares = {} if args.sin_pares_movimiento else fuentes_contrafactuales(senas, ancho, alto)
         normales = [k for k in refuerzo if k not in pares]
         X_r, y_r = conjunto([senas[k] for k in normales], ancho, alto, extra, args.semilla + 20, fuerza=1.3,
-                            cinematico=cinematico)
+                            cinematico=cinematico, recorte=rec)
         X_tr = np.concatenate([X_tr, X_r])
         y_tr = np.concatenate([y_tr, np.array(normales)[y_r]])
         for j, (k, fuentes) in enumerate(sorted(pares.items())):
@@ -469,20 +483,20 @@ def main():
                                                for i, f in enumerate(fuentes)]
             for i, (fuente, n) in enumerate(partes):
                 X_p, _ = conjunto([fuente], ancho, alto, n, args.semilla + 200 + 10 * j + i, fuerza=1.3,
-                                  cinematico=cinematico)
+                                  cinematico=cinematico, recorte=rec)
                 X_tr = np.concatenate([X_tr, X_p])
                 y_tr = np.concatenate([y_tr, np.full(len(X_p), k)])
         print(f"Refuerzo: {len(refuerzo)} señas ({', '.join(nombres[k] for k in refuerzo)}) con {extra} variaciones más cada una"
               + (f"; {', '.join(nombres[k] for k in sorted(pares))} con videos contrafactuales" if pares else ""),
               flush=True)
-    X_va, y_va = conjunto(senas, ancho, alto, 30, args.semilla + 1, fuerza=1.0, cinematico=cinematico)
+    X_va, y_va = conjunto(senas, ancho, alto, 30, args.semilla + 1, fuerza=1.0, cinematico=cinematico, recorte=rec)
     sp = args.semilla_pruebas
     X_es, y_es = conjunto(senas, ancho, alto, 30, sp + 2, fuerza=1.6, cinematico=False)
     X_ec, y_ec = conjunto(senas, ancho, alto, 30, sp + 4, fuerza=1.6, cinematico=True)
     X_li = np.array([secuencia_limpia(s, ancho, alto) for s in senas])
     y_li = np.arange(n_senas)
     if con_reposo:
-        n_neg = 2 * args.por_sena
+        n_neg = args.negativos * args.por_sena
         X_tr = np.concatenate([X_tr, sin_sena(senas, ancho, alto, n_neg, args.semilla + 10)])
         y_tr = np.concatenate([y_tr, np.full(n_neg, sin_idx)])
         X_va = np.concatenate([X_va, sin_sena(senas, ancho, alto, 60, args.semilla + 11)])

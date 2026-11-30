@@ -82,7 +82,11 @@ mira un cuadro suelto sino la seña completa:
    (`quitar_movimiento_general` y `poner_movimiento_general`), y se agregan como ejemplos de A los tramos
    quietos en A del final de Prima y Hermana (videos reales). El de Tía se deja solo para la prueba.
 
-   Además genera ejemplos de **«Sin seña»**: trozos de
+   **Señas cortadas** (30 de noviembre): en la app, la seña empieza cuando la cámara ve la mano; si la mano
+   entra tarde al cuadro, falta el comienzo. Por eso cada variación puede perder hasta el **25 % del
+   comienzo** y el **20 % del final** (antes, 12 % y 10 %; `--recorte-inicio` y `--recorte-fin`).
+
+   Además genera **1 040 ejemplos de «Sin seña»** (`--negativos 4`, cuatro por cada 260; antes eran 520): trozos de
    señas distintas pegados y cuadros sueltos revueltos. Entrena la red **Conv1D + GRU bidireccional** (BatchNormalization, SpatialDropout1D y
    Dropout; la GRU con `unroll=True` y `reset_after=True`), la exporta a TensorFlow Lite con
    `TFLITE_BUILTINS` (comprueba que no queden operaciones Flex y que el `.tflite` dé lo mismo que el
@@ -111,16 +115,24 @@ está segura, muestra las tres señas más probables para que el niño elija. Ar
 **selector «Todo · Letras · Números · Palabras»**: con un grupo elegido, la app solo considera las señas de
 ese grupo (y «Sin seña»), así que un 2 no puede salir como V ni un 5 como Amarillo.
 
-**Resultado del modelo que trae la app** (`informe_senas.txt`): 100 % con las señas originales y con la
-validación, y **99,6 %** en la prueba de estrés, con variaciones más fuertes que las del entrenamiento
-(top 3: 100 %); **99,7 %** si a la prueba de estrés se le suma el aumento cinemático. Por grupos, en la
-prueba de estrés: letras 99,4 %, números 98,5 % y palabras 99,7 %. Con la decisión de la app, de 1 710 señas
-de la prueba de estrés escribió el 94,4 % y acertó el **100 %** de las que escribió (las demás las dejó como
-«no estoy seguro»); de 100 movimientos que no son seña, escribió **cuatro** como si fueran una seña. Pesa
-1 339 kB y tarda unos 0,5 ms por predicción en el computador (2,3 ms las cinco). Los errores más frecuentes
-son Cuello → Sed (3 de 30), Diente → Boca (2) y 3 → W (2): señas con la misma forma de mano en casi el
-mismo lugar; por eso la app, cuando reconoce una de las parecidas, muestra también la otra («¿o era …?», ver
+**Resultado del modelo que trae la app** (`informe_senas.txt`): 100 % con las señas originales, 99,9 % en
+la validación y **99,8 %** en la prueba de estrés, con variaciones más fuertes que las del entrenamiento
+(top 3: 100 %); también **99,8 %** si a la prueba de estrés se le suma el aumento cinemático. Por grupos, en
+la prueba de estrés: letras 99,6 %, números 98,5 % y palabras **100 %**. Con la decisión de la app, de 1 710
+señas de la prueba de estrés escribió el **99,0 %** y acertó el **100 %** de las que escribió (las demás las
+dejó como «no estoy seguro»); de 100 movimientos que no son seña, escribió **cuatro** como si fueran una
+seña. Pesa 1 339 kB y tarda unos 0,5 ms por predicción en el computador (2,3 ms las cinco). Los 8 errores
+de la prueba de estrés fueron todos entre señas con la misma forma de mano (W → 3, 2 → V, 7 → 2, 1 → 6); por
+eso la app, cuando reconoce una de las parecidas, muestra también la otra («¿o era …?», ver
 `SenasParecidas.kt`).
+
+**Revisión seña por seña** (30 de noviembre): a cada una de las 171 señas se le aplicaron variaciones como
+las de otra persona, distintas o más fuertes que las del entrenamiento: otro lugar (±0,35 anchos de cara),
+mano de 0,75 a 1,3 veces más grande, brazos más cortos o más largos, de la mitad al doble de velocidad, la
+mano girada ±25°, ruido en los dedos, todo junto, y la seña sin el 15–25 % del comienzo o del final. El
+modelo anterior acertaba el 100 % en todas menos en las señas cortadas (89,6 %, con 8 señas mal escritas,
+como Tía → Prima o Llamar a mamá → Mamá); el de la app acierta entre 98,7 % y 100 % en todas y **no escribe
+ninguna seña equivocada**: cuando duda, dice «no estoy seguro».
 
 **Las señas que solo cambian por el movimiento** (`evaluar_movimiento.py`): para cada pareja (1/6, 2/7,
 3/8, 4/9, A/10, N/Ñ y 5/Amarillo) se prueban los dos videos originales, el video con movimiento sin el
@@ -128,29 +140,31 @@ movimiento (debe salir la seña quieta) y el video quieto con el movimiento de s
 con movimiento), más la A quieta del final de Tía; son 29 casos con 20 variaciones de estrés cada uno y la
 decisión de la app, y la amplitud y el momento del movimiento son distintos de los del entrenamiento. Con
 «Todo», el modelo del 24 de noviembre escribía bien el 50,9 % de las 580 señas y el que solo corregía los
-números, el 69,8 %; el de la app, el **93,6 %** (98,1 % eligiendo el grupo de la seña). Antes, el 10, la Ñ y
-Amarillo sin movimiento seguían saliendo como 10, Ñ y Amarillo (0 de 20); ahora salen como A, N y 5 (20, 19
-y 20 de 20). La A quieta de Tía, que el modelo no vio al entrenar, sale como A en **20 de 20** (antes 3 de 20
+números, el 69,8 %, y el que corregía también las letras, el 93,6 %; el de la app, el **96,6 %** (97,6 %
+eligiendo el grupo de la seña), sin ninguna seña equivocada: los casos que no acierta quedan en «no estoy
+seguro». Antes, el 10, la Ñ y Amarillo sin movimiento seguían saliendo como 10, Ñ y Amarillo (0 de 20);
+ahora salen como A, N y 5 (20 de 20 cada uno). La A quieta de Tía, que el modelo no vio al entrenar, sale como A en **20 de 20** (antes 3 de 20
 con «Todo» y 4 de 20 con «Letras», donde la confundía con la Y). Lo más difícil sigue siendo el 3, que con
 «Todo» a veces queda en «no estoy seguro» por su parecido con la W.
 
 **Los números** (`evaluar_numeros.py`, 220 números de la prueba de estrés con la decisión de la app): con
 «Todo», la red sin refuerzo escribía el 79,1 % y acertaba el 97,1 % (confundía el 5 con Amarillo y el 3 con
-la W); con el refuerzo, el 90,0 % y el 99,0 %; el modelo de la app escribe el 85,5 % y acierta el **100 %**.
-Eligiendo «Números» arriba de la cámara, escribe el 95,0 % y acierta el 100 %. Escribe un poco menos que el
+la W); con el refuerzo, el 90,0 % y el 99,0 %; el modelo de la app escribe el 94,5 % y acierta el 99,5 %.
+Eligiendo «Números» arriba de la cámara, escribe el **97,7 %** y acierta el **100 %**. Escribe un poco menos que el
 modelo con refuerzo porque ya no se apoya en detalles de cada grabación (que en estas variaciones de los
 mismos videos sí le servían) y, cuando el movimiento no se ve claro, prefiere decir «no estoy seguro».
 
 ### Comparación con el modelo anterior (mismas pruebas, `evaluar_modelo.py`)
 
-| Prueba | Conv1D anterior (171 clases) | Conv1D + Bi-GRU, 260 por seña | + refuerzo de números | + contrafactuales de 1/6, 2/7, 3/8 y 4/9 | **+ contrafactuales de A/10, N/Ñ y 5/Amarillo (app)** |
-|---|---|---|---|---|---|
-| Estrés (1 predicción) | 99,3 % | 99,2 % | **99,6 %** | **99,6 %** | **99,6 %** |
-| Estrés + aumento cinemático | 96,0 % | 99,1 % | 99,6 % | 99,6 % | **99,7 %** |
-| Decisión de la app: se escriben / correctas | **95,5 %** / 99,4 % | 93,9 % / 99,7 % | 94,4 % / 99,9 % | 95,1 % / 99,8 % | 94,4 % / **100 %** |
-| 100 movimientos que no son seña: escritos como seña | 25 | **1** | 2 | 2 | 4 |
-| Señas con la misma forma separadas por el movimiento (`evaluar_movimiento.py`, 580 señas, «Todo») | — | — | 50,9 % | 69,8 % | **93,6 %** |
-| Tamaño del `.tflite` | 2 002 kB | 1 339 kB | 1 339 kB | 1 339 kB | 1 339 kB |
+| Prueba | Conv1D anterior (171 clases) | Conv1D + Bi-GRU, 260 por seña | + refuerzo de números | + contrafactuales de 1/6, 2/7, 3/8 y 4/9 | + contrafactuales de A/10, N/Ñ y 5/Amarillo | **+ señas cortadas y más «Sin seña» (app)** |
+|---|---|---|---|---|---|---|
+| Estrés (1 predicción) | 99,3 % | 99,2 % | 99,6 % | 99,6 % | 99,6 % | **99,8 %** |
+| Estrés + aumento cinemático | 96,0 % | 99,1 % | 99,6 % | 99,6 % | 99,7 % | **99,8 %** |
+| Decisión de la app: se escriben / correctas | 95,5 % / 99,4 % | 93,9 % / 99,7 % | 94,4 % / 99,9 % | 95,1 % / 99,8 % | 94,4 % / **100 %** | **99,0 % / 100 %** |
+| 100 movimientos que no son seña: escritos como seña | 25 | **1** | 2 | 2 | 4 | 4 |
+| Señas con la misma forma separadas por el movimiento (`evaluar_movimiento.py`, 580 señas, «Todo») | — | — | 50,9 % | 69,8 % | 93,6 % | **96,6 %** |
+| Señas sin el 15–25 % del comienzo o del final (684) | — | — | — | — | 89,6 % | **98,7 %** |
+| Tamaño del `.tflite` | 2 002 kB | 1 339 kB | 1 339 kB | 1 339 kB | 1 339 kB | 1 339 kB |
 
 La red anterior se caía más cuando la seña cambiaba de velocidad, de lugar o de ángulo (estrés +
 cinemático) y escribía una seña en 25 de 100 movimientos que no eran seña. La nueva aguanta mejor esos
