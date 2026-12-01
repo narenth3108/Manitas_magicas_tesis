@@ -9,16 +9,17 @@ pip install -r requirements.txt
 
 ## El modelo de la app
 
-La pantalla **Seña a texto** tiene **un solo modo y un solo modelo** para las **171 señas del
-diccionario**: las 27 letras del alfabeto manual (A–Z y Ñ, también la J, la Ñ, la S, la X y la Z, que
-llevan movimiento), los números del 0 al 10 y las 133 palabras, **más una clase extra, «Sin seña»**, para
-los movimientos que no son ninguna seña. Es una red **Conv1D + GRU bidireccional**. La app lo ejecuta con
+La pantalla **Seña a texto** tiene **un solo modelo** para las **170 señas del diccionario**: las 27
+letras del alfabeto manual (A–Z y Ñ, también la J, la Ñ, la S, la X y la Z, que llevan movimiento), los
+números del 0 al 10 y las 132 palabras, **más una clase extra, «Sin seña»**, para los movimientos que no son
+ninguna seña. Arriba de la cámara el niño elige **Palabras, Números o Letras** y la app solo busca en ese
+grupo. Es una red **Conv1D + GRU bidireccional**. La app lo ejecuta con
 el intérprete de TensorFlow Lite para Java (`org.tensorflow.lite.Interpreter`) desde Kotlin, solo con
 operaciones estándar (sin Flex).
 
 | Carpeta en la app | Señas | Qué mira el modelo |
 |---|---|---|
-| `app/src/main/assets/gesto/senas/` | 171: 27 letras, 11 números y 133 palabras, más «Sin seña» | la seña completa: 32 cuadros × 138 números (las dos manos y dónde están respecto a la cara) |
+| `app/src/main/assets/gesto/senas/` | 170: 27 letras, 11 números y 132 palabras, más «Sin seña» | la seña completa: 32 cuadros × 138 números (las dos manos y dónde están respecto a la cara) |
 
 La carpeta tiene tres archivos: `sena_clasificador.tflite` (el modelo), `etiquetas.txt` (una seña por
 línea, en el mismo orden que las salidas del modelo; la última es `_sin_sena`) y `modelo_info.json`
@@ -26,6 +27,69 @@ línea, en el mismo orden que las salidas del modelo; la última es `_sin_sena`)
 
 La app usa además `app/src/main/assets/gesto/face_detection_short_range.tflite` (detector de cara de
 MediaPipe, ~230 kB): la cara es la referencia para saber **dónde** se hace la seña.
+
+## 1 de diciembre de 2026: prueba en el celular y nuevo entrenamiento
+
+Al probar la app en el celular, la mayoría de las señas funcionaron, pero **54 fallaban**: no se escribían
+o salía otra. Eran 47 palabras (Enojado, Comer, Calor, Adiós, Buenos días, Buenas noches, Gracias, No,
+No entender, Repetir, Ayudar, Trabajar en grupo, Participar, Biblioteca, Cafetería, Lápiz, Borrador, Maleta,
+Cartuchera, Compañero, Restaurante, Sala, Cocina, Estufa, Cama, Mesa, Vaso, Jabón, Toalla, Bañarse, Guardar
+juguetes, Cabeza, Cabello, Oreja, Boca, Diente, Cuello, Hombros, Espalda, Me duele la cabeza, Peligro,
+Cuidar, Saltar, Leer, Caballo, Pez y Amarillo) y 7 letras (M, Ñ, T, R, P, X y Z). Algunas salían como otra:
+Calor → Gato, Repetir → Boca, Participar → Limpiar, Borrador → Escribir, Cartuchera → Frío, Cama → Cerrar,
+Mesa → Abrir, Silla → Sentarse, Vaso → Escribir, Cabello → 0, Boca y Diente → Papá, Leer → Borrador.
+
+Qué se cambió:
+
+1. **Se quitó «Silla»** del diccionario: se hace igual que «Sentarse». El video sigue en
+   `senas_crudo.npz`, pero `entrenar_senas.py` no la entrena (`QUITADAS`). Ahora son **170 señas**.
+2. **Ya no hay «Todo» en el selector.** En la app queda **Palabras · Números · Letras** y cada grupo solo busca
+   entre sus señas (`DecisionSena.filtrar`): con Palabras nunca sale un número ni una letra (Cabello ya no
+   puede salir como 0). Por eso las pruebas nuevas (`prueba_grupos.py`, `evaluar_grupos.py`) prueban cada
+   seña con su grupo, como la usa la app.
+3. **Más ejemplos para las señas que fallaron** (`--refuerzo-palabras 2`, lista `REFUERZO_PALABRAS`): las 54 y
+   las 7 señas con que se confundían (Gato, Papá, Limpiar, Escribir, Frío, Cerrar y Abrir) reciben 260
+   variaciones más, un poco más fuertes.
+4. **Variaciones de "otra persona"** (`--persona 0.5`): en la mitad de los ejemplos la seña se hace como la
+   haría alguien distinto a la persona de los videos:
+   - **más cerca de la cara**: en el celular caben unas 3,5 caras de ancho y en los videos 6,5 (medido en las
+     capturas de la app), así que la persona hace la seña más recogida;
+   - **lo que queda fuera de la imagen no se ve**: un marco como el de la cámara de la app; la mano que se
+     sale, en ese cuadro no está, y la seña empieza y termina donde se ve una mano;
+   - **otra amplitud de movimiento** (70 % a 135 %) y **la forma de la mano un poco distinta** (cada punto
+     corrido un poco, igual durante toda la seña: no es temblor, es otra mano haciendo la misma forma).
+
+Antes de entrenar, con el modelo del 30 de noviembre, esta prueba de "otra persona" ya mostraba lo mismo que
+el celular: de las 35 señas con menos aciertos, 16 eran de las que fallaron (46 %, cuando son el 32 % de
+todas), y las peores eran Mesa, Buenos días, Lápiz, Ayudar, Cafetería, Sala y Cocina.
+
+**Resultados** (mismas pruebas para los dos modelos, sin «Silla»; `evaluar_modelo.py`, `evaluar_grupos.py`,
+`evaluar_movimiento.py` y `evaluar_numeros.py`):
+
+| Prueba | 30 de noviembre | **1 de diciembre (app)** |
+|---|:-:|:-:|
+| Estrés, una predicción (5 100) | 99,8 % | **99,9 %** |
+| Estrés + aumento cinemático (5 100) | 99,7 % | **99,8 %** |
+| Decisión de la app sin filtrar por grupo (1 700): se escriben / correctas | 99,1 % / 100 % | **99,4 %** / 99,9 % |
+| Cada seña con su grupo, estrés: Palabras / Números / Letras | 99,6 % / 98,2 % / 100 % | **99,8 %** / 98,2 % / 100 % |
+| Cada seña con su grupo, «otra persona»: Palabras / Números / Letras | 96,3 % / 94,5 % / 97,8 % | **99,8 % / 97,3 % / 99,6 %** |
+| «Otra persona», las 54 que fallaron en el celular | 94,3 % | **100 %** |
+| Señas con la misma forma separadas por el movimiento (580): sin filtrar / su grupo | 96,6 % / 97,6 % | **98,3 % / 98,8 %** |
+| Números, estrés (220): sin filtrar / con «Números» | 91,4 % / 95,9 % | **95,0 % / 98,2 %** (100 % correctas en los dos) |
+| 100 movimientos que no son seña: escritos como seña | 5 | **3** |
+| Celular simulado (30, 15 y 10 cuadros por segundo, con y sin espejo) | 99,4 %–100 % | **100 %** |
+| Tamaño | 1 339 kB | 1 338 kB |
+
+Entrenamiento: 70 980 secuencias; se detuvo solo en la época 51 (de 60) porque la validación ya no mejoraba. Informe completo: `informe_senas.txt`.
+
+**Ojo con estos números.** La prueba de "otra persona" usa el mismo tipo de variaciones con que ahora se
+entrena, así que era de esperar que el modelo nuevo subiera ahí: muestra que el modelo anterior era débil con
+esas variaciones y que el nuevo ya no, pero **no dice cuántas de las 54 señas funcionan ahora con una persona
+real**. Eso solo se sabe probando en el celular. Si alguna sigue fallando, lo que más ayuda es tener
+ejemplos reales de esas señas hechas por otras personas. El modo recolección de la app (abajo) todavía guarda
+una sola imagen de la mano, así que para eso habría que cambiarlo para que guarde la seña completa.
+
+Las secciones de abajo describen cómo se llegó al modelo del 30 de noviembre, que es la base de este.
 
 ## Entrenar el modelo desde los videos de la app
 
@@ -39,7 +103,7 @@ dos manos** y se hacen en un **lugar del cuerpo** (la boca, la frente, el pecho)
 mira un cuadro suelto sino la seña completa:
 
 1. `extraer_senas.py` abre cada video de `app/src/main/res/raw/` (la lista sale de `VideosSenas.kt`: las
-   171 señas) y, en cada cuadro, guarda las **dos manos** (MediaPipe Hand Landmarker, con cuál es la
+   170 señas) y, en cada cuadro, guarda las **dos manos** (MediaPipe Hand Landmarker, con cuál es la
    izquierda y cuál la derecha) y la **cara** (MediaPipe Face Detector). Resultado:
    `muestras/senas_crudo.npz`.
 2. `caracteristicas_secuencia.py` (gemelo de `CaracteristicasSecuencia.kt`) convierte cada cuadro en
@@ -112,10 +176,11 @@ y termina cuando las manos se bajan (medio segundo sin manos). Entonces `Decisio
 el 5 % de cada lado y sin el 10 % de cada lado), y **solo escribe la seña si las cinco respuestas coinciden
 y la confianza promedio es de 85 % o más**. Si gana «Sin seña», no escribe nada y pide repetirla; si no
 está segura, muestra las tres señas más probables para que el niño elija. Arriba de la cámara hay un
-**selector «Todo · Letras · Números · Palabras»**: con un grupo elegido, la app solo considera las señas de
-ese grupo (y «Sin seña»), así que un 2 no puede salir como V ni un 5 como Amarillo.
+**selector «Palabras · Números · Letras»**: la app solo considera las señas del grupo elegido (y «Sin seña»),
+así que un 2 no puede salir como V, ni un 5 como Amarillo, ni Cabello como 0. (Hasta el 30 de noviembre había
+también una opción «Todo»; en las pruebas de abajo, «Todo» quiere decir sin filtrar por grupo.)
 
-**Resultado del modelo que trae la app** (`informe_senas.txt`): 100 % con las señas originales, 99,9 % en
+**Resultado del modelo del 30 de noviembre**: 100 % con las señas originales, 99,9 % en
 la validación y **99,8 %** en la prueba de estrés, con variaciones más fuertes que las del entrenamiento
 (top 3: 100 %); también **99,8 %** si a la prueba de estrés se le suma el aumento cinemático. Por grupos, en
 la prueba de estrés: letras 99,6 %, números 98,5 % y palabras **100 %**. Con la decisión de la app, de 1 710
@@ -131,7 +196,7 @@ las de otra persona, distintas o más fuertes que las del entrenamiento: otro lu
 mano de 0,75 a 1,3 veces más grande, brazos más cortos o más largos, de la mitad al doble de velocidad, la
 mano girada ±25°, ruido en los dedos, todo junto, y la seña sin el 15–25 % del comienzo o del final. El
 modelo anterior acertaba el 100 % en todas menos en las señas cortadas (89,6 %, con 8 señas mal escritas,
-como Tía → Prima o Llamar a mamá → Mamá); el de la app acierta entre 98,7 % y 100 % en todas y **no escribe
+como Tía → Prima o Llamar a mamá → Mamá); el del 30 de noviembre acierta entre 98,7 % y 100 % en todas y **no escribe
 ninguna seña equivocada**: cuando duda, dice «no estoy seguro».
 
 **Las señas que solo cambian por el movimiento** (`evaluar_movimiento.py`): para cada pareja (1/6, 2/7,
@@ -140,7 +205,7 @@ movimiento (debe salir la seña quieta) y el video quieto con el movimiento de s
 con movimiento), más la A quieta del final de Tía; son 29 casos con 20 variaciones de estrés cada uno y la
 decisión de la app, y la amplitud y el momento del movimiento son distintos de los del entrenamiento. Con
 «Todo», el modelo del 24 de noviembre escribía bien el 50,9 % de las 580 señas y el que solo corregía los
-números, el 69,8 %, y el que corregía también las letras, el 93,6 %; el de la app, el **96,6 %** (97,6 %
+números, el 69,8 %, y el que corregía también las letras, el 93,6 %; el del 30 de noviembre, el **96,6 %** (97,6 %
 eligiendo el grupo de la seña), sin ninguna seña equivocada: los casos que no acierta quedan en «no estoy
 seguro». Antes, el 10, la Ñ y Amarillo sin movimiento seguían saliendo como 10, Ñ y Amarillo (0 de 20);
 ahora salen como A, N y 5 (20 de 20 cada uno). La A quieta de Tía, que el modelo no vio al entrenar, sale como A en **20 de 20** (antes 3 de 20
@@ -149,14 +214,14 @@ con «Todo» y 4 de 20 con «Letras», donde la confundía con la Y). Lo más di
 
 **Los números** (`evaluar_numeros.py`, 220 números de la prueba de estrés con la decisión de la app): con
 «Todo», la red sin refuerzo escribía el 79,1 % y acertaba el 97,1 % (confundía el 5 con Amarillo y el 3 con
-la W); con el refuerzo, el 90,0 % y el 99,0 %; el modelo de la app escribe el 94,5 % y acierta el 99,5 %.
+la W); con el refuerzo, el 90,0 % y el 99,0 %; el modelo del 30 de noviembre escribe el 94,5 % y acierta el 99,5 %.
 Eligiendo «Números» arriba de la cámara, escribe el **97,7 %** y acierta el **100 %**. Escribe un poco menos que el
 modelo con refuerzo porque ya no se apoya en detalles de cada grabación (que en estas variaciones de los
 mismos videos sí le servían) y, cuando el movimiento no se ve claro, prefiere decir «no estoy seguro».
 
 ### Comparación con el modelo anterior (mismas pruebas, `evaluar_modelo.py`)
 
-| Prueba | Conv1D anterior (171 clases) | Conv1D + Bi-GRU, 260 por seña | + refuerzo de números | + contrafactuales de 1/6, 2/7, 3/8 y 4/9 | + contrafactuales de A/10, N/Ñ y 5/Amarillo | **+ señas cortadas y más «Sin seña» (app)** |
+| Prueba | Conv1D anterior (171 clases) | Conv1D + Bi-GRU, 260 por seña | + refuerzo de números | + contrafactuales de 1/6, 2/7, 3/8 y 4/9 | + contrafactuales de A/10, N/Ñ y 5/Amarillo | **+ señas cortadas y más «Sin seña» (30 nov.)** |
 |---|---|---|---|---|---|---|
 | Estrés (1 predicción) | 99,3 % | 99,2 % | 99,6 % | 99,6 % | 99,6 % | **99,8 %** |
 | Estrés + aumento cinemático | 96,0 % | 99,1 % | 99,6 % | 99,6 % | 99,7 % | **99,8 %** |
@@ -215,17 +280,19 @@ la cara, distingue mejor las señas parecidas y reconoce también las letras con
 
 | Archivo | Para qué sirve |
 |---|---|
-| `extraer_senas.py` | Saca las dos manos y la cara, cuadro por cuadro, de los 171 videos de la app |
+| `extraer_senas.py` | Saca las dos manos y la cara, cuadro por cuadro, de los videos de la app |
 | `entrenar_senas.py` | Entrena y exporta el modelo de Seña a texto (`assets/gesto/senas/`) |
 | `aumento_cinematico.py` | Aumento cinemático: tiempo deformado, desplazamiento, rotación 3D y ruido |
-| `evaluar_modelo.py` | Compara modelos `.tflite` con las mismas pruebas |
+| `evaluar_modelo.py` | Compara modelos `.tflite` con las mismas pruebas (aunque tengan listas de señas distintas) |
+| `evaluar_grupos.py` | Compara modelos como los usa la app: cada seña con su grupo (Palabras · Números · Letras), con la prueba de estrés y la de «otra persona» |
+| `prueba_grupos.py` | El filtro por grupo (igual que `DecisionSena.filtrar`) y las cuentas de esas pruebas |
 | `evaluar_numeros.py` | Mide los números con la decisión de la app, con «Todo» y con «Números» |
 | `pares_movimiento.py` | Arma los videos contrafactuales de 1/6, 2/7, 3/8, 4/9, A/10, N/Ñ y 5/Amarillo (la mano quieta o con el movimiento de la pareja) y recorta la A quieta del final de Prima y Hermana |
 | `evaluar_movimiento.py` | Comprueba que las señas con la misma forma de mano se separen por el movimiento |
 | `caracteristicas_secuencia.py` | Convierte cada cuadro en 138 números y la seña en 32 cuadros (gemelo de la app) |
 | `caracteristicas.py` | Convierte los 21 puntos de una mano en 63 números (gemelo de la app) |
 | `informe_senas.txt` | Precisión y señas que más se confunden en el modelo de la app |
-| `muestras/` | `senas_crudo.npz` (manos y cara de los 171 videos) y los datos de los modelos anteriores |
+| `muestras/` | `senas_crudo.npz` (manos y cara de los 171 videos; «Silla» no se entrena) y los datos de los modelos anteriores |
 | `extraer_de_videos.py`, `entrenar_desde_videos.py`, `entrenar_clasificador.py`, `mano_sintetica.py` | Modelos anteriores de letras, números y prueba técnica (historia) |
 | `entrenar_senas_cnn_anterior.py` | Modelo único convolucional anterior (historia) |
 | `extraer_palabras.py`, `entrenar_palabras.py` | Modelo anterior de palabras (historia) |

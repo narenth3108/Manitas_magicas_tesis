@@ -59,9 +59,10 @@ class JuegosTest {
     }
 
     @Test
-    fun mesa_y_silla_no_se_usan_porque_comparten_dibujo() {
-        assertFalse(BancoPalabras.esDibujable("Mesa"))
-        assertFalse(BancoPalabras.esDibujable("Silla"))
+    fun las_palabras_que_comparten_dibujo_no_se_usan() {
+        assertFalse(BancoPalabras.esDibujable("Cama"))          // 🛏️ también es Habitación
+        assertFalse(BancoPalabras.esDibujable("Habitación"))
+        assertFalse(BancoPalabras.esDibujable("Silla"))         // ya no está en el diccionario
         assertTrue(BancoPalabras.esDibujable("Caballo"))
     }
 

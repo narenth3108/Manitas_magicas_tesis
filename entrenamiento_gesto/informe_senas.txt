@@ -1,62 +1,131 @@
-Modelo de Seña a texto (171 señas: letras, números y palabras) — entrenado con los videos de la app
+Modelo de Seña a texto (170 señas: 27 letras, 11 números y 132 palabras) — entrenado con los videos de la app
 Arquitectura: Conv1D + GRU bidireccional  |  aumento cinemático: sí  |  clase «Sin seña»: sí
-Fecha: 2026-11-30   |   TensorFlow 2.16.2
+Fecha: 2026-12-01   |   TensorFlow 2.16.2
 
-Señas: 171   |   Entrada: 32 cuadros × 138 números
-Entrenamiento: 55380 secuencias (260 variaciones por seña)
-Tamaño del .tflite: 1338.7 kB
+Señas: 170   |   Entrada: 32 cuadros × 138 números
+Entrenamiento: 70980 secuencias (260 variaciones por seña; 520 para las 61 del refuerzo de palabras; «otra persona» con probabilidad 0.5)
+Señas quitadas: Silla (se hace igual que «Sentarse» y el modelo las confundía)
+Tamaño del .tflite: 1338.2 kB
 
 Seña original (sin variaciones):  100.0 %   top 3: 100.0 %
 Validación (otras variaciones):    99.9 %   top 3: 100.0 %
 Prueba de estrés (variaciones más fuertes que las del entrenamiento):
-                                   99.8 %   top 3: 100.0 %
+                                   99.9 %   top 3: 100.0 %
 Estrés + aumento cinemático:       99.8 %   top 3: 100.0 %
 Diferencia Keras ↔ TFLite: 1.19e-07   |   operaciones: ADD, CONCATENATION, CONV_2D, EXPAND_DIMS, FILL, FULLY_CONNECTED, LOGISTIC, MAX_POOL_2D, MUL, PACK, RESHAPE, SHAPE, SOFTMAX, SPLIT, SPLIT_V, STRIDED_SLICE, SUB, TANH, TRANSPOSE, UNPACK
 
-Decisión de la app (5 recortes, todos de acuerdo, confianza ≥ 0.85), 1710 señas de la prueba de estrés:
-  se escribieron 1693 (99.0 %), de ellas correctas 1693 (100.0 %); «no estoy seguro»: 17; «sin seña»: 0
-  Movimientos que no son seña (100): {'sena': 4, 'sin_sena': 91, 'duda': 5}
+Decisión de la app (5 recortes, todos de acuerdo, confianza ≥ 0.85), 1700 señas de la prueba de estrés:
+  se escribieron 1690 (99.4 %), de ellas correctas 1689 (99.9 %); «no estoy seguro»: 10; «sin seña»: 0
+  Movimientos que no son seña (100): {'sena': 3, 'sin_sena': 95, 'duda': 2}
 
-Señas que solo cambian por el movimiento (decisión de la app con «Todo», 20 variaciones de estrés por caso):
-  6 (video original)                   20/20 bien escritas
-  1 (video original)                   17/20 bien escritas
-  6 sin movimiento → 1                 15/20 bien escritas
+Señas que solo cambian por el movimiento (decisión sin filtrar por grupo, 20 variaciones de estrés por caso):
+  6 (video original)                   19/20 bien escritas
+  1 (video original)                   19/20 bien escritas
+  6 sin movimiento → 1                 20/20 bien escritas
   1 con el movimiento del 6 → 6        20/20 bien escritas
   7 (video original)                   20/20 bien escritas
-  2 (video original)                   17/20 bien escritas
+  2 (video original)                   19/20 bien escritas
   7 sin movimiento → 2                 20/20 bien escritas
   2 con el movimiento del 7 → 7        19/20 bien escritas
   8 (video original)                   20/20 bien escritas
-  3 (video original)                   16/20 bien escritas
+  3 (video original)                   18/20 bien escritas
   8 sin movimiento → 3                 20/20 bien escritas
   3 con el movimiento del 8 → 8        20/20 bien escritas
   9 (video original)                   20/20 bien escritas
-  4 (video original)                   19/20 bien escritas
-  9 sin movimiento → 4                 19/20 bien escritas
+  4 (video original)                   20/20 bien escritas
+  9 sin movimiento → 4                 20/20 bien escritas
   4 con el movimiento del 9 → 9        20/20 bien escritas
   10 (video original)                  20/20 bien escritas
   A (video original)                   20/20 bien escritas
   10 sin movimiento → A                20/20 bien escritas
   A con el movimiento de 10 → 10       20/20 bien escritas
-  Ñ (video original)                   18/20 bien escritas
+  Ñ (video original)                   17/20 bien escritas
   N (video original)                   20/20 bien escritas
   Ñ sin movimiento → N                 20/20 bien escritas
-  N con el movimiento de Ñ → Ñ         20/20 bien escritas
+  N con el movimiento de Ñ → Ñ         19/20 bien escritas
   Amarillo (video original)            20/20 bien escritas
   5 (video original)                   20/20 bien escritas
   Amarillo sin movimiento → 5          20/20 bien escritas
   5 con el movimiento de Amarillo → Amarillo 20/20 bien escritas
   A quieta al final de Tía → A         20/20 bien escritas
-  Total: 560/580 (96.6 %)
+  Total: 570/580 (98.3 %)
 
-Estos números se miden con variaciones de los videos de la app: dicen que el modelo aprendió las señas.
+Como la usa la app (cada seña con su grupo: Palabras · Números · Letras), 10 variaciones por seña:
+  Prueba «estrés»:
+    Palabras                           bien escritas  99.8 %   otra seña  0.0 %   «no estoy seguro»  0.2 %   «no reconocí»  0.0 %   (1320 señas)
+    Números                            bien escritas  98.2 %   otra seña  0.0 %   «no estoy seguro»  1.8 %   «no reconocí»  0.0 %   (110 señas)
+    Letras                             bien escritas 100.0 %   otra seña  0.0 %   «no estoy seguro»  0.0 %   «no reconocí»  0.0 %   (270 señas)
+    Las que fallaron en el celular     bien escritas 100.0 %   otra seña  0.0 %   «no estoy seguro»  0.0 %   «no reconocí»  0.0 %   (540 señas)
+  Prueba «otra persona»:
+    Palabras                           bien escritas  99.8 %   otra seña  0.0 %   «no estoy seguro»  0.2 %   «no reconocí»  0.0 %   (1320 señas)
+    Números                            bien escritas  97.3 %   otra seña  0.9 %   «no estoy seguro»  1.8 %   «no reconocí»  0.0 %   (110 señas)
+    Letras                             bien escritas  99.6 %   otra seña  0.0 %   «no estoy seguro»  0.4 %   «no reconocí»  0.0 %   (270 señas)
+    Las que fallaron en el celular     bien escritas 100.0 %   otra seña  0.0 %   «no estoy seguro»  0.0 %   «no reconocí»  0.0 %   (540 señas)
+
+Señas que fallaron en el celular, prueba «otra persona» (bien escritas de 10):
+  Enojado                10/10   duda 0   sin seña 0
+  Comer                  10/10   duda 0   sin seña 0
+  Calor                  10/10   duda 0   sin seña 0
+  Adiós                  10/10   duda 0   sin seña 0
+  Buenos días            10/10   duda 0   sin seña 0
+  Buenas noches          10/10   duda 0   sin seña 0
+  Gracias                10/10   duda 0   sin seña 0
+  No                     10/10   duda 0   sin seña 0
+  No entender            10/10   duda 0   sin seña 0
+  Repetir                10/10   duda 0   sin seña 0
+  Ayudar                 10/10   duda 0   sin seña 0
+  Trabajar en grupo      10/10   duda 0   sin seña 0
+  Participar             10/10   duda 0   sin seña 0
+  Biblioteca             10/10   duda 0   sin seña 0
+  Cafetería              10/10   duda 0   sin seña 0
+  Lápiz                  10/10   duda 0   sin seña 0
+  Borrador               10/10   duda 0   sin seña 0
+  Maleta                 10/10   duda 0   sin seña 0
+  Cartuchera             10/10   duda 0   sin seña 0
+  Compañero              10/10   duda 0   sin seña 0
+  Restaurante            10/10   duda 0   sin seña 0
+  Sala                   10/10   duda 0   sin seña 0
+  Cocina                 10/10   duda 0   sin seña 0
+  Estufa                 10/10   duda 0   sin seña 0
+  Cama                   10/10   duda 0   sin seña 0
+  Mesa                   10/10   duda 0   sin seña 0
+  Vaso                   10/10   duda 0   sin seña 0
+  Jabón                  10/10   duda 0   sin seña 0
+  Toalla                 10/10   duda 0   sin seña 0
+  Bañarse                10/10   duda 0   sin seña 0
+  Guardar juguetes       10/10   duda 0   sin seña 0
+  Cabeza                 10/10   duda 0   sin seña 0
+  Cabello                10/10   duda 0   sin seña 0
+  Oreja                  10/10   duda 0   sin seña 0
+  Boca                   10/10   duda 0   sin seña 0
+  Diente                 10/10   duda 0   sin seña 0
+  Cuello                 10/10   duda 0   sin seña 0
+  Hombros                10/10   duda 0   sin seña 0
+  Espalda                10/10   duda 0   sin seña 0
+  Me duele la cabeza     10/10   duda 0   sin seña 0
+  Peligro                10/10   duda 0   sin seña 0
+  Cuidar                 10/10   duda 0   sin seña 0
+  Saltar                 10/10   duda 0   sin seña 0
+  Leer                   10/10   duda 0   sin seña 0
+  Caballo                10/10   duda 0   sin seña 0
+  Pez                    10/10   duda 0   sin seña 0
+  Amarillo               10/10   duda 0   sin seña 0
+  M                      10/10   duda 0   sin seña 0
+  Ñ                      10/10   duda 0   sin seña 0
+  T                      10/10   duda 0   sin seña 0
+  R                      10/10   duda 0   sin seña 0
+  P                      10/10   duda 0   sin seña 0
+  X                      10/10   duda 0   sin seña 0
+  Z                      10/10   duda 0   sin seña 0
+
+Estos números se miden con variaciones de los videos de la app: dicen que el modelo aprendió las señas,
+no cuánto acierta con otras personas. Eso se mide en el celular.
 
 Señas con menos aciertos en la prueba de estrés:
-  W                           90.0 %
   2                           93.3 %
-  1                           96.7 %
+  W                           93.3 %
   3                           96.7 %
-  7                           96.7 %
+  9                           96.7 %
   Mamá                       100.0 %
   Papá                       100.0 %
   Abuela                     100.0 %
@@ -67,11 +136,11 @@ Señas con menos aciertos en la prueba de estrés:
   Tía                        100.0 %
   Primo                      100.0 %
   Prima                      100.0 %
+  Feliz                      100.0 %
 
 Confusiones más frecuentes en la prueba de estrés (real → dijo el modelo, veces):
-  2                          → V                          2
   W                          → 3                          2
-  1                          → 6                          1
-  3                          → W                          1
-  7                          → 2                          1
-  W                          → 8                          1
+  2                          → 7                          1
+  2                          → V                          1
+  3                          → 8                          1
+  9                          → 4                          1

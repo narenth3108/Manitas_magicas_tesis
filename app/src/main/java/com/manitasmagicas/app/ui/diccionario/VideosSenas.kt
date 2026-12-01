@@ -93,7 +93,6 @@ object VideosSenas {
         // casa_objetos
         "Cama" to "sena_cama",
         "Mesa" to "sena_mesa",
-        "Silla" to "sena_silla",
         "Puerta" to "sena_puerta",
         "Ventana" to "sena_ventana",
         "Televisor" to "sena_televisor",

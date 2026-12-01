@@ -12,7 +12,7 @@ en el grupo de la seña esperada (Letras, Números o Palabras).
 import os, sys
 os.environ.setdefault("TF_USE_LEGACY_KERAS", "1")
 import numpy as np
-from entrenar_senas import cargar, conjunto_completo, decidir, vistas
+from entrenar_senas import QUITADAS, cargar, conjunto_completo, decidir, vistas
 from evaluar_modelo import Modelo
 from evaluar_numeros import filtrar
 from pares_movimiento import casos_de_prueba
@@ -22,6 +22,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 
 def main():
     senas, ancho, alto = cargar(os.path.join(AQUI, "muestras", "senas_crudo.npz"))
+    senas = [s for s in senas if s["palabra"] not in QUITADAS]          # señas que ya no están en la app
     nombres = [s["palabra"] for s in senas]
     def grupo(n):
         return "Números" if n.isdigit() else ("Letras" if len(n) == 1 else "Palabras")
@@ -29,7 +30,7 @@ def main():
     casos = casos_de_prueba(senas, ancho, alto)
     variaciones = [conjunto_completo([s], ancho, alto, 20, 40 + i, fuerza=1.3)[0] for i, (_, s, _) in enumerate(casos)]
     for carpeta in sys.argv[1:]:
-        m = Modelo(carpeta)
+        m = Modelo(carpeta).alinear(nombres)
         print(f"\n== {os.path.basename(os.path.normpath(carpeta))}")
         total = {"Todo": [0, 0], "Su grupo": [0, 0]}
         for (desc, _, esperada), seqs in zip(casos, variaciones):

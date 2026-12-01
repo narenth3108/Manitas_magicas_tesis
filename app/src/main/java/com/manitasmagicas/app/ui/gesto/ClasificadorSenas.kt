@@ -12,8 +12,8 @@ import java.nio.ByteOrder
  * intérprete de TensorFlow Lite para Java (org.tensorflow.lite.Interpreter) desde Kotlin.
  * Recibe números que describen la seña y devuelve una probabilidad por cada seña que conoce.
  *
- * La app usa UN modelo para las 171 señas del diccionario (27 letras, los números del 0 al 10 y
- * 133 palabras), en la carpeta de assets gesto/senas/. Su entrada es la seña completa: 32 cuadros
+ * La app usa UN modelo para las 170 señas del diccionario (27 letras, los números del 0 al 10 y
+ * 132 palabras), en la carpeta de assets gesto/senas/. Su entrada es la seña completa: 32 cuadros
  * × 138 números ([CaracteristicasSecuencia]). La clase también acepta modelos de un solo cuadro
  * (entrada [1, n]).
  *

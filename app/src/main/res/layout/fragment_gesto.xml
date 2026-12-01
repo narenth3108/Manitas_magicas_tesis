@@ -64,14 +64,15 @@
                     android:layout_marginTop="2dp"
                     android:alpha="0.92"
                     android:lineSpacingExtra="1dp"
-                    android:text="@string/gesto_subtitulo"
+                    android:text="@string/gesto_subtitulo_palabras"
                     android:textColor="@android:color/white"
                     android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Qué puede escribir la app: todas las señas o solo un grupo. Con un grupo, las señas de otros grupos
-             que tienen la misma forma de mano no compiten (un 2 no sale como V). Riel con cuatro "pestañas". -->
+        <!-- Qué puede escribir la app: solo las señas del grupo elegido. Cada grupo sirve solo para lo suyo:
+             las señas de otros grupos con una forma de mano o un lugar parecidos no compiten (un 2 no sale
+             como V, el Cabello no sale como 0). Riel con tres "pestañas"; por defecto, Palabras. -->
         <LinearLayout
             android:id="@+id/selector_grupo"
             android:layout_width="match_parent"
@@ -82,7 +83,7 @@
             android:padding="4dp">
 
             <TextView
-                android:id="@+id/btn_grupo_todo"
+                android:id="@+id/btn_grupo_palabras"
                 android:layout_width="0dp"
                 android:layout_height="38dp"
                 android:layout_weight="1"
@@ -91,25 +92,8 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:maxLines="1"
-                android:text="@string/gesto_grupo_todo"
+                android:text="@string/gesto_grupo_palabras"
                 android:textColor="@color/violet_dark"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                app:autoSizeMaxTextSize="14sp"
-                app:autoSizeMinTextSize="10sp"
-                app:autoSizeTextType="uniform" />
-
-            <TextView
-                android:id="@+id/btn_grupo_letras"
-                android:layout_width="0dp"
-                android:layout_height="38dp"
-                android:layout_weight="1"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:maxLines="1"
-                android:text="@string/gesto_grupo_letras"
-                android:textColor="@android:color/white"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 app:autoSizeMaxTextSize="14sp"
@@ -134,7 +118,7 @@
                 app:autoSizeTextType="uniform" />
 
             <TextView
-                android:id="@+id/btn_grupo_palabras"
+                android:id="@+id/btn_grupo_letras"
                 android:layout_width="0dp"
                 android:layout_height="38dp"
                 android:layout_weight="1"
@@ -142,7 +126,7 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:maxLines="1"
-                android:text="@string/gesto_grupo_palabras"
+                android:text="@string/gesto_grupo_letras"
                 android:textColor="@android:color/white"
                 android:textSize="14sp"
                 android:textStyle="bold"

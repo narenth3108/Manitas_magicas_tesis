@@ -10,8 +10,11 @@ package com.manitasmagicas.app.ui.gesto
  * Si el modelo dice «Sin seña» (un movimiento que no es ninguna seña), no se escribe nada.
  * En otro caso, la app muestra las opciones más probables («No estoy seguro: ¿era…?»).
  *
- * Si el niño eligió un grupo ([Grupo]: Letras, Números o Palabras), antes de decidir se dejan solo las
- * señas de ese grupo y «Sin seña» ([filtrar]): así un 2 no puede salir como V ni un 5 como Amarillo.
+ * El niño siempre elige un grupo arriba de la cámara ([Grupo]: Palabras, Números o Letras) y antes de decidir
+ * se dejan solo las señas de ese grupo y «Sin seña» ([filtrar]). Así cada grupo sirve solo para lo suyo:
+ * con Palabras no puede salir un número ni una letra (el Cabello no sale como 0), con Números un 2 no puede
+ * salir como V y con Letras una O no puede salir como 0. (Antes había una opción «Todo» con todas las señas
+ * juntas; se quitó en diciembre de 2026 porque ahí se confundían más.)
  *
  * Es el mismo cálculo que `vistas()` y `decidir()` de entrenamiento_gesto/entrenar_senas.py.
  * No depende de Android, así se prueba con pruebas unitarias (DecisionSenaTest).
@@ -32,8 +35,8 @@ object DecisionSena {
 
     enum class Tipo { SENA, SIN_SENA, DUDA }
 
-    /** Qué señas puede escribir la app: todas o solo un grupo (lo elige el niño arriba de la cámara). */
-    enum class Grupo { TODO, LETRAS, NUMEROS, PALABRAS }
+    /** Qué señas puede escribir la app: las de un grupo (lo elige el niño arriba de la cámara). */
+    enum class Grupo { PALABRAS, NUMEROS, LETRAS }
 
     /** El grupo de una seña por su clave: "0"…"10" números, "A"…"Z" y "Ñ" letras, lo demás palabras. */
     fun grupoDe(clave: String): Grupo? = when {
@@ -45,16 +48,15 @@ object DecisionSena {
 
     /** Si la seña con esta clave se puede escribir con el grupo elegido («Sin seña» siempre se permite). */
     fun permitida(clave: String, grupo: Grupo): Boolean =
-        grupo == Grupo.TODO || clave == CLAVE_SIN_SENA || grupoDe(clave) == grupo
+        clave == CLAVE_SIN_SENA || grupoDe(clave) == grupo
 
     /**
      * Deja solo las señas del [grupo] (y «Sin seña») en cada respuesta del modelo y reparte de nuevo la
-     * probabilidad entre ellas para que sume 1. Con [Grupo.TODO] devuelve las respuestas tal cual.
+     * probabilidad entre ellas para que sume 1.
      *
      * @param claves las claves de las etiquetas, en el mismo orden que las salidas del modelo
      */
     fun filtrar(probabilidades: List<FloatArray>, claves: List<String>, grupo: Grupo): List<FloatArray> {
-        if (grupo == Grupo.TODO) return probabilidades
         val deja = BooleanArray(claves.size) { permitida(claves[it], grupo) }
         return probabilidades.map { p ->
             val q = FloatArray(p.size) { if (deja[it]) p[it] else 0f }

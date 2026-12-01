@@ -8,7 +8,7 @@ import org.junit.Test
 /**
  * Vigilan que la lista final de palabras esté completa y coherente.
  * Si cambias palabras a propósito (agregar, quitar), actualiza los números de
- * la prueba "la_lista_final_tiene_20_temas_y_133_palabras" y las de VideosSenas.
+ * la prueba "la_lista_final_tiene_20_temas_y_132_palabras" y las de VideosSenas.
  */
 class DiccionarioTest {
 
@@ -16,9 +16,9 @@ class DiccionarioTest {
     private val palabras = temas.filter { !it.esLetras }.flatMap { it.palabras }
 
     @Test
-    fun la_lista_final_tiene_20_temas_y_133_palabras() {
+    fun la_lista_final_tiene_20_temas_y_132_palabras() {
         assertEquals(20, temas.size)
-        assertEquals(133, palabras.size)
+        assertEquals(132, palabras.size)
         assertEquals(11, temas.first { it.id == "numeros" }.palabras.size)
         assertEquals(5, temas.first { it.id == "vocales" }.palabras.size)
         assertEquals(27, temas.first { it.id == "abecedario" }.palabras.size)
@@ -51,6 +51,13 @@ class DiccionarioTest {
         assertTrue("Negro" in palabras && "Blanco" in palabras)
         assertTrue("Salón de clase" in palabras)
         assertFalse("León" in palabras)
+    }
+
+    @Test
+    fun silla_se_quito_porque_se_hace_igual_que_sentarse() {
+        assertFalse("Silla" in palabras)
+        assertFalse("Silla" in VideosSenas.ARCHIVOS)
+        assertTrue("Sentarse" in palabras && "Mesa" in palabras)
     }
 
     @Test

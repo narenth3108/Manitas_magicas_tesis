@@ -43,8 +43,8 @@ object DiccionarioRepo {
         SubCategoria("colegio_otros", "Más del colegio", palabras = listOf("Compañero", "Clase", "Examen", "Restaurante"), colorClave = "sky"),
         // 10. Acciones en el hogar – Lugares
         SubCategoria("casa_lugares", "Lugares de la casa", palabras = listOf("Casa", "Sala", "Cocina", "Estufa", "Comedor", "Habitación"), colorClave = "sky"),
-        // 11. Acciones en el hogar – Objetos
-        SubCategoria("casa_objetos", "Objetos de la casa", palabras = listOf("Cama", "Mesa", "Silla", "Puerta", "Ventana", "Televisor", "Nevera", "Plato", "Vaso", "Cuchara", "Cepillar los dientes", "Jabón", "Toalla"), colorClave = "sky"),
+        // 11. Acciones en el hogar – Objetos (sin «Silla»: se hace igual que «Sentarse» y en Seña a texto se confundían)
+        SubCategoria("casa_objetos", "Objetos de la casa", palabras = listOf("Cama", "Mesa", "Puerta", "Ventana", "Televisor", "Nevera", "Plato", "Vaso", "Cuchara", "Cepillar los dientes", "Jabón", "Toalla"), colorClave = "sky"),
         // 12. Acciones en el hogar – Acciones
         SubCategoria("casa_acciones", "Acciones en casa", palabras = listOf("Bañarse", "Vestirse", "Desvestirse", "Jugar", "Guardar juguetes", "Limpiar", "Abrir", "Cerrar", "Sentarse"), colorClave = "sky"),
         // 13. Partes del cuerpo
@@ -86,7 +86,7 @@ object DiccionarioRepo {
         "Pegante" to "🧴", "Maleta" to "🎒", "Cartuchera" to "🖊️",
         "Clase" to "🏫", "Examen" to "📝", "Restaurante" to "🍽️", "Casa" to "🏠",
         "Sala" to "🛋️", "Cocina" to "🍳", "Comedor" to "🍽️", "Habitación" to "🛏️",
-        "Cama" to "🛏️", "Mesa" to "🪑", "Silla" to "🪑", "Puerta" to "🚪",
+        "Cama" to "🛏️", "Mesa" to "🪑", "Puerta" to "🚪",
         "Ventana" to "🪟", "Televisor" to "📺", "Nevera" to "🧊", "Estufa" to "🔥",
         "Plato" to "🍽️", "Vaso" to "🥛", "Cuchara" to "🥄", "Cepillar los dientes" to "🪥",
         "Jabón" to "🧼", "Toalla" to "🧻", "Bañarse" to "🛁",

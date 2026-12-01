@@ -36,11 +36,11 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * Seña a texto: UN solo modelo de TensorFlow Lite (assets/gesto/senas) que reconoce las 171 señas del
- * diccionario (27 letras, los números del 0 al 10 y 133 palabras). La persona hace la seña y baja las manos.
- * Arriba hay un selector (Todo · Letras · Números · Palabras): con «Todo» se consideran todas las señas; con
- * un grupo, solo las de ese grupo (DecisionSena.filtrar), así las señas de otro grupo con la misma forma de
- * mano no compiten (2 y V, 3 y W, 5 y Amarillo).
+ * Seña a texto: UN solo modelo de TensorFlow Lite (assets/gesto/senas) que reconoce las 170 señas del
+ * diccionario (27 letras, los números del 0 al 10 y 132 palabras). La persona hace la seña y baja las manos.
+ * Arriba hay un selector (Palabras · Números · Letras): solo se consideran las señas del grupo elegido
+ * (DecisionSena.filtrar). Así cada grupo sirve solo para lo suyo y las señas de otro grupo con una forma de
+ * mano o un lugar parecidos no compiten (Cabello y 0, 2 y V, 5 y Amarillo). Por defecto: Palabras.
  *
  *   cámara (CameraX) → MediaPipe Hand Landmarker (las dos manos) + MediaPipe Face Detector (la cara,
  *          como referencia de DÓNDE se hace la seña)
@@ -73,7 +73,7 @@ class GestoFragment : Fragment() {
     private val segmentador = SegmentadorSenas()
     private var mostrandoSena = false
     /** El grupo elegido arriba (se lee en el hilo de MediaPipe). */
-    @Volatile private var grupo = DecisionSena.Grupo.TODO
+    @Volatile private var grupo = DecisionSena.Grupo.PALABRAS
     private var ejecutor: ExecutorService? = null
     private var proveedorCamara: ProcessCameraProvider? = null
 
@@ -507,20 +507,19 @@ class GestoFragment : Fragment() {
         }
     }
 
-    // ───────────────────────── Selector de grupo (Todo · Letras · Números · Palabras) ─────────────────────────
+    // ───────────────────────── Selector de grupo (Palabras · Números · Letras) ─────────────────────────
 
     private fun botonesGrupo() = listOf(
-        binding.btnGrupoTodo to DecisionSena.Grupo.TODO,
-        binding.btnGrupoLetras to DecisionSena.Grupo.LETRAS,
+        binding.btnGrupoPalabras to DecisionSena.Grupo.PALABRAS,
         binding.btnGrupoNumeros to DecisionSena.Grupo.NUMEROS,
-        binding.btnGrupoPalabras to DecisionSena.Grupo.PALABRAS
+        binding.btnGrupoLetras to DecisionSena.Grupo.LETRAS
     )
 
     private fun configurarGrupos() {
-        // Se recuerda el último grupo elegido
+        // Se recuerda el último grupo elegido (si era «Todo», que ya no existe, se empieza en Palabras)
         val guardado = requireContext().getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
             .getString(PREF_GRUPO, null)
-        grupo = DecisionSena.Grupo.values().firstOrNull { it.name == guardado } ?: DecisionSena.Grupo.TODO
+        grupo = DecisionSena.Grupo.values().firstOrNull { it.name == guardado } ?: DecisionSena.Grupo.PALABRAS
         for ((vista, g) in botonesGrupo()) {
             vista.setOnClickListener { elegirGrupo(g) }
         }
@@ -556,10 +555,9 @@ class GestoFragment : Fragment() {
         }
         b.textoSubtitulo.setText(
             when (grupo) {
-                DecisionSena.Grupo.TODO -> R.string.gesto_subtitulo
-                DecisionSena.Grupo.LETRAS -> R.string.gesto_subtitulo_letras
-                DecisionSena.Grupo.NUMEROS -> R.string.gesto_subtitulo_numeros
                 DecisionSena.Grupo.PALABRAS -> R.string.gesto_subtitulo_palabras
+                DecisionSena.Grupo.NUMEROS -> R.string.gesto_subtitulo_numeros
+                DecisionSena.Grupo.LETRAS -> R.string.gesto_subtitulo_letras
             }
         )
     }

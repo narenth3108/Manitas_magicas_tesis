@@ -119,7 +119,7 @@ object BancoPalabras {
         "Estufa", "Jabón", "Médico", "Enfermera", "Cocina", "Sala", "Cepillar los dientes"
     )
 
-    /** Emojis que usa más de una palabra (ej. 🪑 es Mesa y Silla): no sirven para "adivinar por la imagen". */
+    /** Emojis que usa más de una palabra (ej. 🛏️ es Cama y Habitación): no sirven para "adivinar por la imagen". */
     private val EMOJI_REPETIDOS: Set<String> by lazy {
         DiccionarioRepo.EMOJI.values.groupingBy { it }.eachCount().filter { it.value > 1 }.keys
     }

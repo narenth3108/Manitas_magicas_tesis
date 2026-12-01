@@ -2,8 +2,9 @@
 """
 Entrena el modelo de Seña a texto y lo deja en la app (app/src/main/assets/gesto/senas/).
 
-Es UN solo modelo para las 171 señas del diccionario (27 letras, los números del 0 al 10 y 133 palabras)
+Es UN solo modelo para las 170 señas del diccionario (27 letras, los números del 0 al 10 y 132 palabras)
 más una clase extra, «Sin seña», para los movimientos que no son ninguna seña (así la app no escribe nada).
+«Silla» se quitó del diccionario (diciembre de 2026): se hace igual que «Sentarse» y se confundían (ver QUITADAS).
 
 Entrada: muestras/senas_crudo.npz (lo genera extraer_senas.py a partir de los videos de la app).
 
@@ -22,6 +23,11 @@ Cómo se entrena:
      → 1; el 1 con el movimiento del 6 → 6) para que lo único que las separe sea el movimiento, y se agregan
      como ejemplos de A los tramos quietos en A del final de Prima y Hermana.
      Además, 1 040 ejemplos de «Sin seña» (4 × 260): trozos de señas pegados y cuadros revueltos.
+  3b. Señas que fallaron en la prueba en el celular (diciembre de 2026, ver REFUERZO_PALABRAS): se les dan más
+     ejemplos, y también a las señas con que se confundían, para que el modelo aprenda la frontera entre ellas.
+  3c. "Otra persona" (--persona): en parte de los ejemplos la seña se hace con más o menos amplitud de
+     movimiento y con la forma de la mano un poco distinta (cada dedo corrido un poco, igual en toda la seña),
+     como la haría alguien distinto a la persona de los videos.
   4. Cada seña son 32 cuadros × 138 números (caracteristicas_secuencia.py, gemelo de
      CaracteristicasSecuencia.kt). El modelo es Conv1D + GRU bidireccional (--modelo gru, por defecto)
      o la red convolucional anterior (--modelo cnn), para comparar.
@@ -37,6 +43,7 @@ Archivos que deja en la carpeta de la app:
 Y aquí: informe_senas.txt (precisión y señas que más se confunden).
 
     python entrenar_senas.py                       # Conv1D + Bi-GRU, 260 variaciones por seña (el de la app)
+    python entrenar_senas.py --persona 0 --refuerzo-palabras 1   # sin "otra persona" ni el refuerzo de palabras (como el de noviembre)
     python entrenar_senas.py --por-sena 50         # la misma red con 50 variaciones por seña
     python entrenar_senas.py --refuerzo-numeros 1  # sin el refuerzo de los números (y sus señas parecidas)
     python entrenar_senas.py --sin-pares-movimiento  # sin los contrafactuales (1/6, 2/7, 3/8, 4/9, A/10, N/Ñ, 5/Amarillo)
@@ -44,6 +51,7 @@ Y aquí: informe_senas.txt (precisión y señas que más se confunden).
     python entrenar_senas.py --modelo cnn          # la red convolucional anterior, para comparar
     python evaluar_modelo.py carpeta1 carpeta2 …   # compara modelos con las mismas pruebas
     python evaluar_movimiento.py carpeta1 …         # ¿separa por el movimiento las señas con la misma forma?
+    python evaluar_grupos.py carpeta1 carpeta2 …    # compara modelos como los usa la app (Palabras · Números · Letras)
 
 Con 50 variaciones por seña la red ya mejora a la anterior; con 260 fue mejor en todas las pruebas
 (ver README.md) y el .tflite pesa lo mismo, por eso es la que lleva la app.
@@ -80,6 +88,28 @@ CLAVE_SIN_SENA = "_sin_sena"          # la última salida del modelo: "no es nin
 # Señas que se hacen con la forma de mano de algún número (ver SenasParecidas.kt en la app)
 PARECIDAS_A_NUMEROS = {"V", "Z", "W", "O", "Amarillo"}
 UMBRAL_CONFIANZA = 0.85               # igual que DecisionSena.UMBRAL_CONFIANZA (Kotlin)
+
+# Señas que ya no están en el diccionario de la app (se quitan del entrenamiento aunque su video siga en el .npz)
+QUITADAS = {
+    "Silla": "se hace igual que «Sentarse» y el modelo las confundía",
+}
+
+# Señas que fallaron en la prueba en el celular (1 de diciembre de 2026): no se escribían o salía otra.
+# Se les dan más ejemplos (--refuerzo-palabras), "de otra persona" y un poco más variados.
+REFUERZO_PALABRAS = [
+    "Enojado", "Comer", "Calor", "Adiós", "Buenos días", "Buenas noches", "Gracias", "No",
+    "No entender", "Repetir", "Ayudar", "Trabajar en grupo", "Participar", "Biblioteca", "Cafetería",
+    "Lápiz", "Borrador", "Maleta", "Cartuchera", "Compañero", "Restaurante", "Sala", "Cocina", "Estufa",
+    "Cama", "Mesa", "Vaso", "Jabón", "Toalla", "Bañarse", "Guardar juguetes", "Cabeza", "Cabello", "Oreja",
+    "Boca", "Diente", "Cuello", "Hombros", "Espalda", "Me duele la cabeza", "Peligro", "Cuidar", "Saltar",
+    "Leer", "Caballo", "Pez", "Amarillo", "M", "Ñ", "T", "R", "P", "X", "Z",
+]
+# Con qué se confundían (lo que escribía la app → la seña que era). Esas señas también reciben el refuerzo,
+# para que la frontera quede en la mitad y el modelo no se incline hacia un lado.
+CONFUNDIDAS = {
+    "Calor": "Gato", "Repetir": "Boca", "Participar": "Limpiar", "Borrador": "Escribir", "Cartuchera": "Frío",
+    "Cama": "Cerrar", "Mesa": "Abrir", "Vaso": "Escribir", "Boca": "Papá", "Diente": "Papá", "Leer": "Borrador",
+}
 VISTAS = [(0, 0), (10, 0), (0, 10), (5, 5), (10, 10)]   # % que se quita al comienzo y al final (igual que DecisionSena.VISTAS)
 
 
@@ -154,11 +184,13 @@ def secuencia_limpia(sena, ancho, alto):
 RECORTE_PRUEBAS = (0.12, 0.10)   # recorte máximo del inicio y del final en las pruebas (por la fuerza)
 
 
-def variar(sena, ancho, alto, rng, fuerza=1.0, completa=False, recorte=RECORTE_PRUEBAS):
+def variar(sena, ancho, alto, rng, fuerza=1.0, completa=False, recorte=RECORTE_PRUEBAS, persona=0.0):
     """
     Devuelve una versión distinta y realista de la seña, ya convertida en (PASOS, 138).
     fuerza = 1 para entrenar; > 1 para la prueba de estrés (variaciones más grandes que las del entrenamiento).
     recorte = (máximo del inicio, máximo del final), en fracción de la seña, antes de multiplicar por la fuerza.
+    persona = probabilidad (0 a 1) de hacer la seña "como otra persona": otra amplitud del movimiento y la
+              forma de la mano un poco distinta (ver el paso 3b).
     """
     P = sena["P"]
     n = len(P)
@@ -198,6 +230,35 @@ def variar(sena, ancho, alto, rng, fuerza=1.0, completa=False, recorte=RECORTE_P
         ny = fy0 + (my - fy0) * brazo
         X[:, k] += nx - mx
         Y[:, k] += ny - my
+    # 3b) Otra persona: cada quien hace la seña a su manera.
+    if persona > 0:
+        # En el celular cabe mucho menos que en los videos (unas 3,5 caras de ancho en vez de 6,5): la persona
+        # hace la seña más cerca de la cara. Se acerca cada mano hacia la cara (la forma no cambia).
+        if rng.random() < persona:
+            cerca = rng.uniform(0.55, 0.85)
+            for k in range(MANOS):
+                mx, my = X[:, k, :1].copy(), Y[:, k, :1].copy()
+                X[:, k] += fx0 + (mx - fx0) * cerca - mx
+                Y[:, k] += fy0 + (my - fy0) * cerca - my
+        for k in range(MANOS):
+            pk = presente[:, k]
+            if pk.sum() < 2:
+                continue
+            # Movimiento más corto o más largo (la misma seña, con más o menos amplitud), alrededor de su centro
+            if rng.random() < persona:
+                amp = rng.uniform(0.7, 1.35)
+                cx, cy = X[pk, k, 0].mean(), Y[pk, k, 0].mean()
+                X[:, k] += ((X[:, k, 0] - cx) * (amp - 1))[:, None]
+                Y[:, k] += ((Y[:, k, 0] - cy) * (amp - 1))[:, None]
+            # La forma de la mano un poco distinta: cada punto corrido un poco, IGUAL en toda la seña
+            # (no es temblor: es otra mano haciendo la misma forma). La muñeca no se mueve.
+            if rng.random() < persona:
+                tam = float(np.median(np.hypot(X[pk, k, 9] - X[pk, k, 0], Y[pk, k, 9] - Y[pk, k, 0])))
+                corrido = rng.normal(0, 0.05 * tam, (PUNTOS, 3))
+                corrido[0] = 0
+                X[:, k] += corrido[:, 0]
+                Y[:, k] += corrido[:, 1]
+                Z[:, k] += corrido[:, 2]
     # 4) Celular un poco girado (se gira todo alrededor de la cara)
     ang = np.radians(rng.uniform(-12, 12) * fuerza)
     c, s = np.cos(ang), np.sin(ang)
@@ -226,6 +287,20 @@ def variar(sena, ancho, alto, rng, fuerza=1.0, completa=False, recorte=RECORTE_P
         presente = np.concatenate([presente, np.array([e[3] for e in extra])])
         presente &= Y[:, :, MUNECA] < alto * 1.02          # la mano que ya salió de la imagen no cuenta
 
+    # 8b) Otra persona en el celular: lo que queda fuera de la imagen no se ve. Se arma un marco como el de la
+    #     cámara de la app (la cara arriba, unas 3,5 caras de ancho): la mano que tiene más de la mitad de sus
+    #     puntos fuera, en ese cuadro no está. La seña empieza y termina donde se ve una mano (como en la app).
+    if persona > 0 and rng.random() < 0.7 * persona:
+        cx = fx0 + rng.normal(0, 0.3) * fw0
+        medio = rng.uniform(1.6, 2.2) * fw0
+        arriba, abajo = fy0 - rng.uniform(1.4, 1.9) * fw0, fy0 + rng.uniform(2.0, 2.8) * fw0
+        fuera = (np.abs(X - cx) > medio) | (Y < arriba) | (Y > abajo)
+        visible = presente & (fuera.mean(axis=2) <= 0.5)
+        con_mano = np.where(visible.any(axis=1))[0]
+        if len(con_mano) >= 8:
+            a, b = con_mano[0], con_mano[-1] + 1
+            X, Y, Z, presente = X[a:b], Y[a:b], Z[a:b], visible[a:b]
+
     # 9) La cara: el detector del celular no la ubica exactamente igual en cada cuadro
     k = len(X)
     fx = fx0 + rng.normal(0, 0.06 * fuerza * fw0) + rng.normal(0, 0.015 * fw0, k)
@@ -239,7 +314,7 @@ def variar(sena, ancho, alto, rng, fuerza=1.0, completa=False, recorte=RECORTE_P
     return f[indices_remuestreo(len(f))]
 
 
-def conjunto(senas, ancho, alto, por_sena, semilla, fuerza, cinematico=True, recorte=RECORTE_PRUEBAS):
+def conjunto(senas, ancho, alto, por_sena, semilla, fuerza, cinematico=True, recorte=RECORTE_PRUEBAS, persona=0.0):
     """Variaciones de cada seña, ya en (PASOS, 138)."""
     rng = np.random.default_rng(semilla)
     Xs = np.empty((len(senas) * por_sena, PASOS, TAMANO_CUADRO), dtype=np.float32)
@@ -247,20 +322,20 @@ def conjunto(senas, ancho, alto, por_sena, semilla, fuerza, cinematico=True, rec
     i = 0
     for clase, sena in enumerate(senas):
         for _ in range(por_sena):
-            f = variar(sena, ancho, alto, rng, fuerza, completa=True, recorte=recorte)
+            f = variar(sena, ancho, alto, rng, fuerza, completa=True, recorte=recorte, persona=persona)
             Xs[i] = aumentar(f, rng) if cinematico else f[indices_remuestreo(len(f))]
             ys[i] = clase
             i += 1
     return Xs, ys
 
 
-def conjunto_completo(senas, ancho, alto, por_sena, semilla, fuerza):
+def conjunto_completo(senas, ancho, alto, por_sena, semilla, fuerza, persona=0.0):
     """Variaciones con TODOS sus cuadros (para medir la decisión de la app con 5 recortes)."""
     rng = np.random.default_rng(semilla)
     seqs, ys = [], []
     for clase, sena in enumerate(senas):
         for _ in range(por_sena):
-            seqs.append(variar(sena, ancho, alto, rng, fuerza, completa=True))
+            seqs.append(variar(sena, ancho, alto, rng, fuerza, completa=True, persona=persona))
             ys.append(clase)
     return seqs, np.array(ys)
 
@@ -425,6 +500,13 @@ def main():
     ap.add_argument("--recorte-fin", type=float, default=0.20, help="lo mismo para el final (antes era 0,10)")
     ap.add_argument("--negativos", type=int, default=4,
                     help="ejemplos de «Sin seña» = este número × --por-sena (4 → 1 040; antes era 2)")
+    ap.add_argument("--quitar", default=",".join(QUITADAS),
+                    help="señas que no se entrenan (separadas por coma; por defecto las que ya no están en la app)")
+    ap.add_argument("--persona", type=float, default=0.5,
+                    help="probabilidad de hacer cada variación \"como otra persona\" (0 = como el modelo de noviembre)")
+    ap.add_argument("--refuerzo-palabras", type=int, default=2,
+                    help="las señas que fallaron en el celular (y con las que se confundían) se multiplican esta "
+                         "cantidad de veces más (1 = sin refuerzo)")
     ap.add_argument("--epocas", type=int, default=60)
     ap.add_argument("--informe", default=os.path.join(AQUI, "informe_senas.txt"))
     ap.add_argument("--semilla", type=int, default=11, help="semilla del entrenamiento (11 = el modelo de la app)")
@@ -439,7 +521,14 @@ def main():
     tf.random.set_seed(args.semilla)
 
     senas, ancho, alto = cargar(args.crudo)
+    quitar = {q.strip() for q in args.quitar.split(",") if q.strip()}
+    if quitar:
+        senas = [s for s in senas if s["palabra"] not in quitar]
+        print(f"Se quitan: {', '.join(sorted(quitar))}")
     nombres = [s["palabra"] for s in senas]
+    n_letras = sum(1 for n in nombres if len(n) == 1 and not n.isdigit())
+    n_numeros = sum(1 for n in nombres if n.isdigit())
+    n_palabras = len(nombres) - n_letras - n_numeros
     print(f"{len(senas)} señas, cuadros por seña: {min(len(s['P']) for s in senas)}–{max(len(s['P']) for s in senas)}")
 
     # Comprobación: la versión vectorizada da lo mismo que el cálculo cuadro por cuadro (el de la app)
@@ -459,7 +548,8 @@ def main():
 
     print("Generando variaciones…", flush=True)
     rec = (args.recorte_inicio, args.recorte_fin)
-    X_tr, y_tr = conjunto(senas, ancho, alto, args.por_sena, args.semilla, fuerza=1.0, cinematico=cinematico, recorte=rec)
+    X_tr, y_tr = conjunto(senas, ancho, alto, args.por_sena, args.semilla, fuerza=1.0, cinematico=cinematico, recorte=rec,
+                          persona=args.persona)
     if args.refuerzo_numeros > 1:
         # Los números se confunden con letras y palabras de la misma forma de mano (2/V, 3/W, 5/Amarillo, 0/O…):
         # se les dan más ejemplos, un poco más variados, y también a esas señas parecidas para que el modelo
@@ -489,7 +579,20 @@ def main():
         print(f"Refuerzo: {len(refuerzo)} señas ({', '.join(nombres[k] for k in refuerzo)}) con {extra} variaciones más cada una"
               + (f"; {', '.join(nombres[k] for k in sorted(pares))} con videos contrafactuales" if pares else ""),
               flush=True)
-    X_va, y_va = conjunto(senas, ancho, alto, 30, args.semilla + 1, fuerza=1.0, cinematico=cinematico, recorte=rec)
+    reforzadas = []
+    if args.refuerzo_palabras > 1:
+        # Las señas que fallaron en el celular y las señas con que se confundían: más ejemplos, más variados
+        # (fuerza 1,3) y casi siempre "como otra persona".
+        objetivo = set(REFUERZO_PALABRAS) | set(CONFUNDIDAS.values())
+        reforzadas = [k for k, n in enumerate(nombres) if n in objetivo]
+        extra = args.por_sena * (args.refuerzo_palabras - 1)
+        X_r, y_r = conjunto([senas[k] for k in reforzadas], ancho, alto, extra, args.semilla + 30, fuerza=1.3,
+                            cinematico=cinematico, recorte=rec, persona=max(args.persona, 0.8))
+        X_tr = np.concatenate([X_tr, X_r])
+        y_tr = np.concatenate([y_tr, np.array(reforzadas)[y_r]])
+        print(f"Refuerzo de palabras: {len(reforzadas)} señas con {extra} variaciones más cada una", flush=True)
+    X_va, y_va = conjunto(senas, ancho, alto, 30, args.semilla + 1, fuerza=1.0, cinematico=cinematico, recorte=rec,
+                          persona=args.persona)
     sp = args.semilla_pruebas
     X_es, y_es = conjunto(senas, ancho, alto, 30, sp + 2, fuerza=1.6, cinematico=False)
     X_ec, y_ec = conjunto(senas, ancho, alto, 30, sp + 4, fuerza=1.6, cinematico=True)
@@ -551,6 +654,34 @@ def main():
             decidir(probar_tflite(contenido, vistas(f)), sin_idx)))
         movimiento.append((desc, bien, len(seqs)))
 
+    # Como la usa la app desde diciembre de 2026: cada seña se prueba con SU grupo (Palabras · Números · Letras).
+    #   - estrés: las mismas señas de la prueba de la decisión (fuerza 1,6);
+    #   - otra persona: fuerza 1,3 y SIEMPRE otra amplitud de movimiento y otra forma de la mano.
+    from prueba_grupos import GRUPOS, grupo_de, probar, resumir, texto_resumen
+    claves_modelo = nombres + ([CLAVE_SIN_SENA] if con_reposo else [])
+    seqs_p, y_p = conjunto_completo(senas, ancho, alto, 10, sp + 5, fuerza=1.3, persona=1.0)
+    pruebas_grupo = {
+        "estrés": probar(lambda X: probar_tflite(contenido, X), claves_modelo, seqs_d,
+                         [nombres[y] for y in y_d], vistas, decidir),
+        "otra persona": probar(lambda X: probar_tflite(contenido, X), claves_modelo, seqs_p,
+                               [nombres[y] for y in y_p], vistas, decidir),
+    }
+    fallaron = [n for n in REFUERZO_PALABRAS if n in nombres]
+    lineas_grupo = []
+    resumen_grupo = {}
+    for prueba, res in pruebas_grupo.items():
+        lineas_grupo.append(f"  Prueba «{prueba}»:")
+        resumen_grupo[prueba] = {}
+        for g in GRUPOS:
+            tg = resumir(res, [n for n in nombres if grupo_de(n) == g])
+            resumen_grupo[prueba][g.lower()] = round(tg["bien"] / max(1, tg["n"]), 4)
+            lineas_grupo.append("    " + texto_resumen(g.capitalize().replace("Numeros", "Números"), tg))
+        tf_ = resumir(res, fallaron)
+        resumen_grupo[prueba]["fallaron_en_el_celular"] = round(tf_["bien"] / max(1, tf_["n"]), 4)
+        lineas_grupo.append("    " + texto_resumen("Las que fallaron en el celular", tf_))
+    for linea in lineas_grupo:
+        print(linea)
+
     print(f"\nModelo: {args.modelo}  |  {args.por_sena} variaciones por seña  |  cinemático: {cinematico}  |  Sin seña: {con_reposo}")
     print(f"Seña original:            {acc_li * 100:5.1f} %  (top 3: {top3_li * 100:5.1f} %)")
     print(f"Validación (variaciones): {acc_va * 100:5.1f} %  (top 3: {top3_va * 100:5.1f} %)")
@@ -579,8 +710,8 @@ def main():
             f.write(f"{CLAVE_SIN_SENA}|Sin seña|\n")
     info = {
         "estado": "validado",
-        "descripcion": "Las 171 señas del diccionario: 27 letras, los números del 0 al 10 y 133 palabras"
-                       + (", más la clase «Sin seña»." if con_reposo else "."),
+        "descripcion": f"Las {len(nombres)} señas del diccionario: {n_letras} letras, {n_numeros} números (0 a 10) y "
+                       f"{n_palabras} palabras" + (", más la clase «Sin seña»." if con_reposo else "."),
         "tipo": "secuencia",
         "arquitectura": "Conv1D + GRU bidireccional" if args.modelo == "gru" else "Conv1D",
         "clase_sin_sena": CLAVE_SIN_SENA if con_reposo else None,
@@ -597,18 +728,28 @@ def main():
         "precision_estres_cinematico": round(acc_ec, 4),
         "decision_app": decision,
         "prueba_movimiento": {desc: f"{bien}/{n}" for desc, bien, n in movimiento},
+        "prueba_por_grupo": resumen_grupo,
+        "quitadas": sorted(quitar),
+        "otra_persona": args.persona,
+        "refuerzo_palabras": args.refuerzo_palabras,
         "fecha": datetime.date.today().isoformat(),
     }
     with open(os.path.join(args.salida, "modelo_info.json"), "w", encoding="utf-8") as f:
         json.dump(info, f, ensure_ascii=False, indent=2)
 
     with open(args.informe, "w", encoding="utf-8") as f:
-        f.write("Modelo de Seña a texto (171 señas: letras, números y palabras) — entrenado con los videos de la app\n")
+        f.write(f"Modelo de Seña a texto ({len(nombres)} señas: {n_letras} letras, {n_numeros} números y {n_palabras} palabras)"
+                " — entrenado con los videos de la app\n")
         f.write(f"Arquitectura: {info['arquitectura']}  |  aumento cinemático: {'sí' if cinematico else 'no'}  |  "
                 f"clase «Sin seña»: {'sí' if con_reposo else 'no'}\n")
         f.write(f"Fecha: {info['fecha']}   |   TensorFlow {tf.__version__}\n\n")
         f.write(f"Señas: {len(nombres)}   |   Entrada: {PASOS} cuadros × {TAMANO_CUADRO} números\n")
-        f.write(f"Entrenamiento: {len(X_tr)} secuencias ({args.por_sena} variaciones por seña)\n")
+        f.write(f"Entrenamiento: {len(X_tr)} secuencias ({args.por_sena} variaciones por seña"
+                + (f"; {args.refuerzo_palabras * args.por_sena} para las {len(reforzadas)} del refuerzo de palabras" if reforzadas else "")
+                + f"; «otra persona» con probabilidad {args.persona})\n")
+        if quitar:
+            motivos = ", ".join(q + (" (" + QUITADAS[q] + ")" if q in QUITADAS else "") for q in sorted(quitar))
+            f.write(f"Señas quitadas: {motivos}\n")
         f.write(f"Tamaño del .tflite: {len(contenido) / 1024:.1f} kB\n\n")
         f.write(f"Seña original (sin variaciones):  {acc_li * 100:5.1f} %   top 3: {top3_li * 100:5.1f} %\n")
         f.write(f"Validación (otras variaciones):   {acc_va * 100:5.1f} %   top 3: {top3_va * 100:5.1f} %\n")
@@ -625,12 +766,23 @@ def main():
         if con_reposo:
             f.write(f"  Movimientos que no son seña (100): {decision['negativos']}\n")
         f.write("\n")
-        f.write("Señas que solo cambian por el movimiento (decisión de la app con «Todo», 20 variaciones de estrés por caso):\n")
+        f.write("Señas que solo cambian por el movimiento (decisión sin filtrar por grupo, 20 variaciones de estrés por caso):\n")
         for desc, bien, n in movimiento:
             f.write(f"  {desc:<36} {bien:2d}/{n} bien escritas\n")
         b_mov, n_mov = sum(b for _, b, _ in movimiento), sum(n for _, _, n in movimiento)
         f.write(f"  Total: {b_mov}/{n_mov} ({b_mov / max(1, n_mov) * 100:.1f} %)\n\n")
-        f.write("Estos números se miden con variaciones de los videos de la app: dicen que el modelo aprendió las señas.\n\n")
+        f.write("Como la usa la app (cada seña con su grupo: Palabras · Números · Letras), 10 variaciones por seña:\n")
+        for linea in lineas_grupo:
+            f.write(linea + "\n")
+        f.write("\nSeñas que fallaron en el celular, prueba «otra persona» (bien escritas de 10):\n")
+        res_p = pruebas_grupo["otra persona"]
+        for n in fallaron:
+            r = res_p[n]
+            errores = ", ".join(f"{k} {v}" for k, v in sorted(r["errores"].items(), key=lambda kv: -kv[1]))
+            f.write(f"  {n:<22} {r['bien']:2d}/{r['n']}   duda {r['duda']}   sin seña {r['sin']}"
+                    + (f"   escribió otra: {errores}" if errores else "") + "\n")
+        f.write("\nEstos números se miden con variaciones de los videos de la app: dicen que el modelo aprendió las señas,\n"
+                "no cuánto acierta con otras personas. Eso se mide en el celular.\n\n")
         f.write("Señas con menos aciertos en la prueba de estrés:\n")
         for nombre, acierto in sorted(por_palabra, key=lambda t: t[1])[:15]:
             f.write(f"  {nombre:<26} {acierto * 100:5.1f} %\n")

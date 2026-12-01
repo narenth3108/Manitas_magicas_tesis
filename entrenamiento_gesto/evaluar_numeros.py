@@ -8,7 +8,7 @@ acuerdo y confianza ≥ 0,85), eligiendo «Todo» o «Números» arriba de la c�
 import os, sys
 os.environ.setdefault("TF_USE_LEGACY_KERAS", "1")
 import numpy as np
-from entrenar_senas import cargar, conjunto_completo, decidir, vistas
+from entrenar_senas import QUITADAS, cargar, conjunto_completo, decidir, vistas
 from evaluar_modelo import Modelo
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -23,11 +23,12 @@ def filtrar(P, permitidas, sin):
 
 def main():
     senas, ancho, alto = cargar(os.path.join(AQUI, "muestras", "senas_crudo.npz"))
+    senas = [s for s in senas if s["palabra"] not in QUITADAS]          # señas que ya no están en la app
     nombres = [s["palabra"] for s in senas]
     numeros = [i for i, n in enumerate(nombres) if n.isdigit()]
     pruebas = {f: conjunto_completo(senas, ancho, alto, 20, s, fuerza=f) for f, s in ((1.0, 21), (1.6, 22))}
     for carpeta in sys.argv[1:]:
-        m = Modelo(carpeta)
+        m = Modelo(carpeta).alinear(nombres)
         print(f"\n== {os.path.basename(os.path.normpath(carpeta))}")
         for fuerza, (S, Y) in pruebas.items():
             for modo in ("Todo", "Números"):

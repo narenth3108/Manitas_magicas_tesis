@@ -71,6 +71,8 @@ En la pantalla de inicio, **toca el personaje** (arriba a la derecha). Se abre u
 - **➕ Crear otro usuario:** registra a otro niño (por ejemplo, un hermano) sin borrar a nadie.
 - **🗑️ Eliminar:** «Eliminar mi perfil» borra al niño que está usando la app; el 🗑️ de cada fila borra a ese otro niño. La app pregunta antes de borrar, porque **se pierde todo su avance** y no se puede deshacer. Si se elimina el último perfil, la app vuelve a la bienvenida.
 
+<p align="center"><img src="img/capturas/18_perfiles.png" width="190" alt="Panel de perfiles"/><br/><sub>El panel que se abre al tocar el personaje</sub></p>
+
 ---
 
 ## 4. Pantalla de inicio
@@ -84,7 +86,7 @@ La pantalla de inicio saluda al niño por su nombre y muestra su personaje. Desd
 - 🎤 **Voz a seña:** hablar y ver la seña.
 - ✋ **Seña a texto:** mostrar una seña a la cámara.
 
-La tarjeta de abajo cuenta **cuántas señas ha aprendido de 171**, muestra una barra de avance y la próxima meta (5, 10, 25, 50, 75, 100, 130 y todas). El botón **🎮 ¡A jugar y aprender más!** lleva directo al siguiente reto.
+La tarjeta de abajo cuenta **cuántas señas ha aprendido de 170**, muestra una barra de avance y la próxima meta (5, 10, 25, 50, 75, 100, 130 y todas). El botón **🎮 ¡A jugar y aprender más!** lleva directo al siguiente reto.
 
 En cualquier momento puedes moverte con la **barra inferior**: Inicio, Aprender, Practicar, Voz y Cámara.
 
@@ -114,10 +116,10 @@ Cada palabra que abres cuenta como **aprendida** y suma en la tarjeta de la pant
 
 ## 6. Práctica y memoria: los juegos
 
-| | |
-|:-:|:-:|
-| <img src="img/capturas/10_mapa_de_juegos.png" width="190"/> | <img src="img/capturas/11_encuentra_la_pareja.png" width="190"/> |
-| Mapa de juegos | Juego «Encuentra la pareja» |
+| | | |
+|:-:|:-:|:-:|
+| <img src="img/capturas/10_mapa_de_juegos.png" width="170"/> | <img src="img/capturas/11_encuentra_la_pareja.png" width="170"/> | <img src="img/capturas/17_resultado_del_nivel.png" width="170"/> |
+| Mapa de juegos | Juego «Encuentra la pareja» | Resultado del nivel |
 
 En el mapa hay **5 juegos**, cada uno con los niveles **🌱 Fácil, Medio y Difícil**:
 
@@ -168,7 +170,12 @@ Para salir de un juego toca la **✕** de arriba a la izquierda.
 
 ## 8. Seña a texto
 
-<img src="img/capturas/14_sena_a_texto.png" width="200" align="right" alt="Seña a texto"/>
+| | | |
+|:-:|:-:|:-:|
+| <img src="img/capturas/14_sena_a_texto.png" width="170"/> | <img src="img/capturas/15_sena_a_texto_reconocida.png" width="170"/> | <img src="img/capturas/16_sena_a_texto_sin_sena.png" width="170"/> |
+| Antes de la seña | La seña ya escrita («Abuelo») | Cuando no reconoce una seña |
+
+<sub>Estas capturas son de antes de quitar la opción «Todo» del selector.</sub>
 
 1. Toca **Cámara** en la barra inferior. La primera vez, acepta el permiso de la **cámara**.
 2. Ubícate de manera que se vean **tu cara y tus manos** (como en los videos del Diccionario: de la cintura hacia arriba), con buena luz.
@@ -176,15 +183,15 @@ Para salir de un juego toca la **✕** de arriba a la izquierda.
 4. **Cuando termines, baja las manos** (que salgan de la cámara). La app dice qué seña es y la escribe en la frase de abajo.
 5. **⌫** borra la última seña, **🗑** borra toda la frase y **🔄** cambia entre la cámara frontal y la trasera.
 
-Arriba de la cámara puedes elegir **qué vas a señar**: **Todo** (todas las señas del Diccionario), **Letras**, **Números** o **Palabras**:
+Arriba de la cámara eliges **qué vas a señar**: **Palabras**, **Números** o **Letras**:
 
 | Qué | Señas |
 |---|---|
-| 🔤 Letras | Las 27 letras del alfabeto manual, de la A a la Z con la Ñ (también la J, la Ñ, la S, la X y la Z, que se hacen con movimiento) |
+| 🗣️ Palabras | Las 132 palabras y expresiones del Diccionario (Mamá, Hola, Gracias, Perro, Rojo…) |
 | 🔢 Números | Del 0 al 10 |
-| 🗣️ Palabras | Las 133 palabras y expresiones del Diccionario (Mamá, Hola, Gracias, Perro, Rojo…) |
+| 🔤 Letras | Las 27 letras del alfabeto manual, de la A a la Z con la Ñ (también la J, la Ñ, la S, la X y la Z, que se hacen con movimiento) |
 
-Con **Todo**, la app busca entre las 171 señas. Si vas a practicar un solo grupo, elígelo: la app solo buscará entre esas señas y no confundirá, por ejemplo, el **2** con la **V** o el **5** con **Amarillo**. La app recuerda la última opción elegida.
+Cada grupo sirve solo para lo suyo: con **Palabras** la app nunca escribe un número ni una letra, con **Números** solo escribe números y con **Letras** solo letras. Así no confunde, por ejemplo, **Cabello** con el **0**, el **2** con la **V** o el **5** con **Amarillo**. La primera vez empieza en **Palabras**; después recuerda la última opción elegida.
 
 **Para los números,** muestra el número quieto un momento, con la palma hacia donde se ve en el video, y luego baja la mano. **Para deletrear,** haz cada letra y baja la mano antes de la siguiente. Las letras y los números de una cifra seguidos se juntan: H-O-L-A se escribe «HOLA». Las palabras se separan con espacios: «Hola Mamá».
 

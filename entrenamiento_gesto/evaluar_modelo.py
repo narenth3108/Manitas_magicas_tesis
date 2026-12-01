@@ -18,7 +18,7 @@ import numpy as np
 import tensorflow as tf
 
 from caracteristicas_secuencia import cuadro, indices_remuestreo
-from entrenar_senas import (CLAVE_SIN_SENA, cargar, conjunto, conjunto_completo, decidir, sin_sena, vistas)
+from entrenar_senas import (CLAVE_SIN_SENA, QUITADAS, cargar, conjunto, conjunto_completo, decidir, sin_sena, vistas)
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 
@@ -33,6 +33,19 @@ class Modelo:
         self.claves = [l.split("|")[0] for l in lineas if l.strip()]
         self.sin = self.claves.index(CLAVE_SIN_SENA) if CLAVE_SIN_SENA in self.claves else -1
         self.kb = os.path.getsize(os.path.join(carpeta, "sena_clasificador.tflite")) / 1024
+        self.orden = None
+        self.salidas = list(self.claves)       # qué seña es cada salida (cambia con alinear)
+
+    def alinear(self, nombres):
+        """
+        Para comparar modelos con listas de señas distintas (p. ej. uno viejo que todavía tiene «Silla»):
+        las salidas se ponen en el orden de `nombres` (y «Sin seña» al final); las señas que el modelo tiene
+        de más se descartan y la probabilidad se reparte de nuevo entre las demás.
+        """
+        self.orden = [self.claves.index(n) for n in nombres] + ([self.claves.index(CLAVE_SIN_SENA)] if self.sin >= 0 else [])
+        self.sin = len(nombres) if self.sin >= 0 else -1
+        self.salidas = list(nombres) + ([CLAVE_SIN_SENA] if self.sin >= 0 else [])
+        return self
 
     def __call__(self, X):
         salida = []
@@ -40,13 +53,21 @@ class Modelo:
             self.it.set_tensor(self.ent, x[None].astype(np.float32))
             self.it.invoke()
             salida.append(self.it.get_tensor(self.sal)[0].copy())
-        return np.array(salida)
+        salida = np.array(salida)
+        if self.orden is not None:
+            salida = salida[:, self.orden]
+            salida /= salida.sum(axis=1, keepdims=True)
+        return salida
 
 
 def simular_celular(m, d, paso, espejo):
     W, H = int(d["ancho"]), int(d["alto"])
     ok_simple = ok_app = escritas = 0
+    usadas = 0
     for i, pal in enumerate(d["palabras"]):
+        if str(pal) not in m.salidas:
+            continue                                     # seña que ya no está en la app (p. ej. Silla)
+        usadas += 1
         s, e = d["inicios"][i], d["inicios"][i + 1]
         P = d["puntos"][s:e][::paso].copy()
         C = d["caras"][s:e][::paso].copy()
@@ -67,24 +88,26 @@ def simular_celular(m, d, paso, espejo):
             filas.append((f if f is not None else np.zeros(138, np.float32), hay))
         ult = max(j for j, (_, h) in enumerate(filas) if h)
         seq = np.array([f for f, _ in filas[:ult + 1]])
-        ok_simple += m.claves[int(m(seq[indices_remuestreo(len(seq))][None])[0].argmax())] == pal
+        ok_simple += m.salidas[int(m(seq[indices_remuestreo(len(seq))][None])[0].argmax())] == pal
         clase, _, tipo = decidir(m(vistas(seq)), m.sin)
         escritas += tipo == "sena"
-        ok_app += tipo == "sena" and m.claves[clase] == pal
-    n = len(d["palabras"])
+        ok_app += tipo == "sena" and m.salidas[clase] == pal
+    n = usadas
     return ok_simple / n, escritas / n, ok_app / max(1, escritas)
 
 
 def main():
     carpetas = sys.argv[1:]
     senas, ancho, alto = cargar(os.path.join(AQUI, "muestras", "senas_crudo.npz"))
+    senas = [s for s in senas if s["palabra"] not in QUITADAS]          # señas que ya no están en la app
+    nombres = [s["palabra"] for s in senas]
     X_es, y_es = conjunto(senas, ancho, alto, 30, 9, fuerza=1.6, cinematico=False)
     X_ec, y_ec = conjunto(senas, ancho, alto, 30, 11, fuerza=1.6, cinematico=True)
     seqs_d, y_d = conjunto_completo(senas, ancho, alto, 10, 10, fuerza=1.6)
     negativos = sin_sena(senas, ancho, alto, 100, 19, fuerza=1.3, completa=True)
     d = np.load(os.path.join(AQUI, "muestras", "senas_crudo.npz"))
     for carpeta in carpetas:
-        m = Modelo(carpeta)
+        m = Modelo(carpeta).alinear(nombres)
         acc_es = float((m(X_es).argmax(1) == y_es).mean())
         acc_ec = float((m(X_ec).argmax(1) == y_ec).mean())
         tipos = {"sena": 0, "duda": 0, "sin_sena": 0}
