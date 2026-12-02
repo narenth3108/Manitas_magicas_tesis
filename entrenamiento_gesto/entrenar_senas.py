@@ -22,9 +22,13 @@ Cómo se entrena:
      no por el movimiento. Se arman videos "contrafactuales" con los puntos de la mano (el 6 con la mano quieta
      → 1; el 1 con el movimiento del 6 → 6) para que lo único que las separe sea el movimiento, y se agregan
      como ejemplos de A los tramos quietos en A del final de Prima y Hermana.
-     Además, 1 040 ejemplos de «Sin seña» (4 × 260): trozos de señas pegados y cuadros revueltos.
+     Además, 1 820 ejemplos de «Sin seña» (7 × 260): trozos de señas pegados y cuadros revueltos. (Hasta el
+     1 de diciembre eran 1 040; con el refuerzo de todas las señas el modelo empezó a escribir como seña más
+     movimientos que no lo eran, y con más «Sin seña» se corrigió.)
   3b. Señas que fallaron en la prueba en el celular (diciembre de 2026, ver REFUERZO_PALABRAS): se les dan más
      ejemplos, y también a las señas con que se confundían, para que el modelo aprenda la frontera entre ellas.
+  3b'. Todas las señas (diciembre de 2026, --refuerzo-todas): 260 variaciones más de cada una, "como otra persona"
+     y un poco más fuertes, para que no solo las señas que fallaron aguanten las diferencias entre personas.
   3c. "Otra persona" (--persona): en parte de los ejemplos la seña se hace con más o menos amplitud de
      movimiento y con la forma de la mano un poco distinta (cada dedo corrido un poco, igual en toda la seña),
      como la haría alguien distinto a la persona de los videos.
@@ -43,11 +47,12 @@ Archivos que deja en la carpeta de la app:
 Y aquí: informe_senas.txt (precisión y señas que más se confunden).
 
     python entrenar_senas.py                       # Conv1D + Bi-GRU, 260 variaciones por seña (el de la app)
-    python entrenar_senas.py --persona 0 --refuerzo-palabras 1   # sin "otra persona" ni el refuerzo de palabras (como el de noviembre)
+    python entrenar_senas.py --refuerzo-todas 1 --negativos 4   # como el primer reentrenamiento del 1 de diciembre (solo las que fallaron)
+    python entrenar_senas.py --persona 0 --refuerzo-todas 1 --refuerzo-palabras 1 --negativos 4 --quitar ""   # como el de noviembre
     python entrenar_senas.py --por-sena 50         # la misma red con 50 variaciones por seña
     python entrenar_senas.py --refuerzo-numeros 1  # sin el refuerzo de los números (y sus señas parecidas)
     python entrenar_senas.py --sin-pares-movimiento  # sin los contrafactuales (1/6, 2/7, 3/8, 4/9, A/10, N/Ñ, 5/Amarillo)
-    python entrenar_senas.py --recorte-inicio 0.12 --recorte-fin 0.10 --negativos 2   # como el modelo del 25 de noviembre
+    python entrenar_senas.py --recorte-inicio 0.12 --recorte-fin 0.10 --negativos 2 --persona 0 --refuerzo-todas 1 --refuerzo-palabras 1 --quitar ""   # como el del 25 de noviembre
     python entrenar_senas.py --modelo cnn          # la red convolucional anterior, para comparar
     python evaluar_modelo.py carpeta1 carpeta2 …   # compara modelos con las mismas pruebas
     python evaluar_movimiento.py carpeta1 …         # ¿separa por el movimiento las señas con la misma forma?
@@ -314,6 +319,24 @@ def variar(sena, ancho, alto, rng, fuerza=1.0, completa=False, recorte=RECORTE_P
     return f[indices_remuestreo(len(f))]
 
 
+def lotes(X, y, tam, semilla):
+    """
+    Entrega el entrenamiento a la red por lotes de `tam`, en otro orden en cada época, sin copiar todo X a
+    TensorFlow (X puede estar en float16; cada lote se pasa a float32).
+    """
+    import tensorflow as tf
+    rng_l = np.random.default_rng(semilla)
+
+    def generador():
+        orden = rng_l.permutation(len(X))
+        for i in range(0, len(orden), tam):
+            j = np.sort(orden[i:i + tam])
+            yield X[j].astype(np.float32), y[j]
+
+    firma = (tf.TensorSpec((None,) + X.shape[1:], tf.float32), tf.TensorSpec((None,), tf.as_dtype(y.dtype)))
+    return tf.data.Dataset.from_generator(generador, output_signature=firma).prefetch(4)
+
+
 def conjunto(senas, ancho, alto, por_sena, semilla, fuerza, cinematico=True, recorte=RECORTE_PRUEBAS, persona=0.0):
     """Variaciones de cada seña, ya en (PASOS, 138)."""
     rng = np.random.default_rng(semilla)
@@ -498,12 +521,15 @@ def main():
                     help="cuánto puede faltar del comienzo de la seña en el entrenamiento (antes era 0,12): "
                          "así la reconoce aunque la cámara se pierda el principio")
     ap.add_argument("--recorte-fin", type=float, default=0.20, help="lo mismo para el final (antes era 0,10)")
-    ap.add_argument("--negativos", type=int, default=4,
-                    help="ejemplos de «Sin seña» = este número × --por-sena (4 → 1 040; antes era 2)")
+    ap.add_argument("--negativos", type=int, default=7,
+                    help="ejemplos de «Sin seña» = este número × --por-sena (7 → 1 820; hasta el 1 de diciembre era 4)")
     ap.add_argument("--quitar", default=",".join(QUITADAS),
                     help="señas que no se entrenan (separadas por coma; por defecto las que ya no están en la app)")
     ap.add_argument("--persona", type=float, default=0.5,
                     help="probabilidad de hacer cada variación \"como otra persona\" (0 = como el modelo de noviembre)")
+    ap.add_argument("--refuerzo-todas", type=int, default=2,
+                    help="TODAS las señas se multiplican esta cantidad de veces más, \"como otra persona\" "
+                         "(1 = sin refuerzo, como el primer reentrenamiento del 1 de diciembre)")
     ap.add_argument("--refuerzo-palabras", type=int, default=2,
                     help="las señas que fallaron en el celular (y con las que se confundían) se multiplican esta "
                          "cantidad de veces más (1 = sin refuerzo)")
@@ -550,6 +576,8 @@ def main():
     rec = (args.recorte_inicio, args.recorte_fin)
     X_tr, y_tr = conjunto(senas, ancho, alto, args.por_sena, args.semilla, fuerza=1.0, cinematico=cinematico, recorte=rec,
                           persona=args.persona)
+    # Las partes del entrenamiento se juntan una sola vez al final (así no se copia todo en cada paso).
+    partes_X, partes_y = [X_tr], [y_tr]
     if args.refuerzo_numeros > 1:
         # Los números se confunden con letras y palabras de la misma forma de mano (2/V, 3/W, 5/Amarillo, 0/O…):
         # se les dan más ejemplos, un poco más variados, y también a esas señas parecidas para que el modelo
@@ -564,8 +592,8 @@ def main():
         normales = [k for k in refuerzo if k not in pares]
         X_r, y_r = conjunto([senas[k] for k in normales], ancho, alto, extra, args.semilla + 20, fuerza=1.3,
                             cinematico=cinematico, recorte=rec)
-        X_tr = np.concatenate([X_tr, X_r])
-        y_tr = np.concatenate([y_tr, np.array(normales)[y_r]])
+        partes_X.append(X_r)
+        partes_y.append(np.array(normales)[y_r])
         for j, (k, fuentes) in enumerate(sorted(pares.items())):
             propias = extra // 4                       # más variaciones del video original
             otras = extra - propias                    # repartidas entre los contrafactuales
@@ -574,11 +602,21 @@ def main():
             for i, (fuente, n) in enumerate(partes):
                 X_p, _ = conjunto([fuente], ancho, alto, n, args.semilla + 200 + 10 * j + i, fuerza=1.3,
                                   cinematico=cinematico, recorte=rec)
-                X_tr = np.concatenate([X_tr, X_p])
-                y_tr = np.concatenate([y_tr, np.full(len(X_p), k)])
+                partes_X.append(X_p)
+                partes_y.append(np.full(len(X_p), k))
         print(f"Refuerzo: {len(refuerzo)} señas ({', '.join(nombres[k] for k in refuerzo)}) con {extra} variaciones más cada una"
               + (f"; {', '.join(nombres[k] for k in sorted(pares))} con videos contrafactuales" if pares else ""),
               flush=True)
+    if args.refuerzo_todas > 1:
+        # Todas las señas (1 de diciembre de 2026, segundo entrenamiento): más ejemplos "como otra persona" y un poco más variados
+        # (fuerza 1,3), para que el modelo aguante las diferencias entre personas en TODAS las señas, no solo
+        # en las que fallaron en el celular.
+        extra = args.por_sena * (args.refuerzo_todas - 1)
+        X_r, y_r = conjunto(senas, ancho, alto, extra, args.semilla + 40, fuerza=1.3, cinematico=cinematico,
+                            recorte=rec, persona=max(args.persona, 0.8))
+        partes_X.append(X_r)
+        partes_y.append(y_r)
+        print(f"Refuerzo de todas las señas: {extra} variaciones más cada una", flush=True)
     reforzadas = []
     if args.refuerzo_palabras > 1:
         # Las señas que fallaron en el celular y las señas con que se confundían: más ejemplos, más variados
@@ -588,8 +626,8 @@ def main():
         extra = args.por_sena * (args.refuerzo_palabras - 1)
         X_r, y_r = conjunto([senas[k] for k in reforzadas], ancho, alto, extra, args.semilla + 30, fuerza=1.3,
                             cinematico=cinematico, recorte=rec, persona=max(args.persona, 0.8))
-        X_tr = np.concatenate([X_tr, X_r])
-        y_tr = np.concatenate([y_tr, np.array(reforzadas)[y_r]])
+        partes_X.append(X_r)
+        partes_y.append(np.array(reforzadas)[y_r])
         print(f"Refuerzo de palabras: {len(reforzadas)} señas con {extra} variaciones más cada una", flush=True)
     X_va, y_va = conjunto(senas, ancho, alto, 30, args.semilla + 1, fuerza=1.0, cinematico=cinematico, recorte=rec,
                           persona=args.persona)
@@ -600,16 +638,28 @@ def main():
     y_li = np.arange(n_senas)
     if con_reposo:
         n_neg = args.negativos * args.por_sena
-        X_tr = np.concatenate([X_tr, sin_sena(senas, ancho, alto, n_neg, args.semilla + 10)])
-        y_tr = np.concatenate([y_tr, np.full(n_neg, sin_idx)])
+        partes_X.append(sin_sena(senas, ancho, alto, n_neg, args.semilla + 10))
+        partes_y.append(np.full(n_neg, sin_idx))
         X_va = np.concatenate([X_va, sin_sena(senas, ancho, alto, 60, args.semilla + 11)])
         y_va = np.concatenate([y_va, np.full(60, sin_idx)])
+    # Se guardan en float16 (la mitad de memoria) y se le pasan a la red por lotes (ver `lotes`): con el refuerzo de
+    # todas las señas son más de 100 000 secuencias, y copiarlas enteras a TensorFlow no cabe en un computador de 8 GB.
+    total = sum(len(p) for p in partes_X)
+    X_tr = np.empty((total,) + partes_X[0].shape[1:], dtype=np.float16)
+    i = 0
+    while partes_X:
+        p = partes_X.pop(0)
+        X_tr[i:i + len(p)] = p
+        i += len(p)
+        del p
+    y_tr = np.concatenate(partes_y)
+    del partes_y
     print(f"Entrenamiento: {len(X_tr)} secuencias  |  validación: {len(X_va)}", flush=True)
 
     modelo = (construir_gru if args.modelo == "gru" else construir_cnn)(n_clases)
     parar = tf.keras.callbacks.EarlyStopping(monitor="val_loss", patience=8, restore_best_weights=True)
     bajar = tf.keras.callbacks.ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=3, min_lr=1e-5)
-    modelo.fit(X_tr, y_tr, validation_data=(X_va, y_va), epochs=args.epocas, batch_size=64,
+    modelo.fit(lotes(X_tr, y_tr, 64, args.semilla), validation_data=(X_va, y_va), epochs=args.epocas,
                callbacks=[parar, bajar], verbose=2)
 
     contenido, ops = exportar_tflite(modelo)
@@ -732,6 +782,7 @@ def main():
         "quitadas": sorted(quitar),
         "otra_persona": args.persona,
         "refuerzo_palabras": args.refuerzo_palabras,
+        "refuerzo_todas": args.refuerzo_todas,
         "fecha": datetime.date.today().isoformat(),
     }
     with open(os.path.join(args.salida, "modelo_info.json"), "w", encoding="utf-8") as f:
@@ -745,7 +796,8 @@ def main():
         f.write(f"Fecha: {info['fecha']}   |   TensorFlow {tf.__version__}\n\n")
         f.write(f"Señas: {len(nombres)}   |   Entrada: {PASOS} cuadros × {TAMANO_CUADRO} números\n")
         f.write(f"Entrenamiento: {len(X_tr)} secuencias ({args.por_sena} variaciones por seña"
-                + (f"; {args.refuerzo_palabras * args.por_sena} para las {len(reforzadas)} del refuerzo de palabras" if reforzadas else "")
+                + (f"; {args.refuerzo_todas * args.por_sena} para todas las señas" if args.refuerzo_todas > 1 else "")
+                + (f"; {args.por_sena * (args.refuerzo_palabras - 1)} más para las {len(reforzadas)} del refuerzo de palabras" if reforzadas else "")
                 + f"; «otra persona» con probabilidad {args.persona})\n")
         if quitar:
             motivos = ", ".join(q + (" (" + QUITADAS[q] + ")" if q in QUITADAS else "") for q in sorted(quitar))

@@ -47,10 +47,7 @@ Qué se cambió:
    entre sus señas (`DecisionSena.filtrar`): con Palabras nunca sale un número ni una letra (Cabello ya no
    puede salir como 0). Por eso las pruebas nuevas (`prueba_grupos.py`, `evaluar_grupos.py`) prueban cada
    seña con su grupo, como la usa la app.
-3. **Más ejemplos para las señas que fallaron** (`--refuerzo-palabras 2`, lista `REFUERZO_PALABRAS`): las 54 y
-   las 7 señas con que se confundían (Gato, Papá, Limpiar, Escribir, Frío, Cerrar y Abrir) reciben 260
-   variaciones más, un poco más fuertes.
-4. **Variaciones de "otra persona"** (`--persona 0.5`): en la mitad de los ejemplos la seña se hace como la
+3. **Variaciones de "otra persona"** (`--persona 0.5`): en la mitad de los ejemplos la seña se hace como la
    haría alguien distinto a la persona de los videos:
    - **más cerca de la cara**: en el celular caben unas 3,5 caras de ancho y en los videos 6,5 (medido en las
      capturas de la app), así que la persona hace la seña más recogida;
@@ -58,33 +55,42 @@ Qué se cambió:
      sale, en ese cuadro no está, y la seña empieza y termina donde se ve una mano;
    - **otra amplitud de movimiento** (70 % a 135 %) y **la forma de la mano un poco distinta** (cada punto
      corrido un poco, igual durante toda la seña: no es temblor, es otra mano haciendo la misma forma).
+4. **Más ejemplos de todas las señas** (`--refuerzo-todas 2`): las 170 reciben 260 variaciones más «como otra
+   persona», y las 54 que fallaron y las 7 con que se confundían (Gato, Papá, Limpiar, Escribir, Frío, Cerrar
+   y Abrir) otras 260 (`--refuerzo-palabras 2`, lista `REFUERZO_PALABRAS`).
+5. **Más ejemplos de «Sin seña»** (`--negativos 7`: 1 820 en vez de 1 040). Con tantos ejemplos de señas, el
+   modelo empezó a escribir como seña más movimientos que no lo eran; con más «Sin seña» se corrigió.
+6. Como son más de 100 000 secuencias, el entrenamiento se guarda en float16 y se le pasa a la red por lotes
+   (`lotes`), para que quepa en un computador de 8 GB.
 
-Antes de entrenar, con el modelo del 30 de noviembre, esta prueba de "otra persona" ya mostraba lo mismo que
+Antes de entrenar, con el modelo del 30 de noviembre, la prueba de "otra persona" ya apuntaba a lo mismo que
 el celular: de las 35 señas con menos aciertos, 16 eran de las que fallaron (46 %, cuando son el 32 % de
-todas), y las peores eran Mesa, Buenos días, Lápiz, Ayudar, Cafetería, Sala y Cocina.
+todas), y las dos peores, Mesa y Buenos días, estaban entre ellas.
 
-**Resultados** (mismas pruebas para los dos modelos, sin «Silla»; `evaluar_modelo.py`, `evaluar_grupos.py`,
-`evaluar_movimiento.py` y `evaluar_numeros.py`):
+**Resultados** (mismas pruebas para todos los modelos, sin «Silla»; `evaluar_modelo.py`, `evaluar_grupos.py`,
+`evaluar_movimiento.py` y `evaluar_numeros.py`). La columna del medio es un primer reentrenamiento que solo
+reforzaba las 54 señas (`--refuerzo-todas 1 --negativos 4`):
 
-| Prueba | 30 de noviembre | **1 de diciembre (app)** |
-|---|:-:|:-:|
-| Estrés, una predicción (5 100) | 99,8 % | **99,9 %** |
-| Estrés + aumento cinemático (5 100) | 99,7 % | **99,8 %** |
-| Decisión de la app sin filtrar por grupo (1 700): se escriben / correctas | 99,1 % / 100 % | **99,4 %** / 99,9 % |
-| Cada seña con su grupo, estrés: Palabras / Números / Letras | 99,6 % / 98,2 % / 100 % | **99,8 %** / 98,2 % / 100 % |
-| Cada seña con su grupo, «otra persona»: Palabras / Números / Letras | 96,3 % / 94,5 % / 97,8 % | **99,8 % / 97,3 % / 99,6 %** |
-| «Otra persona», las 54 que fallaron en el celular | 94,3 % | **100 %** |
-| Señas con la misma forma separadas por el movimiento (580): sin filtrar / su grupo | 96,6 % / 97,6 % | **98,3 % / 98,8 %** |
-| Números, estrés (220): sin filtrar / con «Números» | 91,4 % / 95,9 % | **95,0 % / 98,2 %** (100 % correctas en los dos) |
-| 100 movimientos que no son seña: escritos como seña | 5 | **3** |
-| Celular simulado (30, 15 y 10 cuadros por segundo, con y sin espejo) | 99,4 %–100 % | **100 %** |
-| Tamaño | 1 339 kB | 1 338 kB |
+| Prueba | 30 de noviembre | 1 dic., solo las 54 | **1 dic., todas (app)** |
+|---|:-:|:-:|:-:|
+| Estrés, una predicción (5 100) | 99,8 % | 99,9 % | **99,9 %** |
+| Estrés + aumento cinemático (5 100) | 99,7 % | 99,8 % | **99,8 %** |
+| Decisión de la app sin filtrar por grupo (1 700): se escriben / correctas | 99,1 % / 100 % | 99,4 % / 99,9 % | **99,4 % / 100 %** |
+| Cada seña con su grupo, estrés: Palabras / Números / Letras | 99,6 % / 98,2 % / 100 % | 99,8 % / 98,2 % / 100 % | **99,8 % / 100 % / 100 %** |
+| Cada seña con su grupo, «otra persona» | 96,3 % / 94,5 % / 97,8 % | 99,8 % / 97,3 % / 99,6 % | **99,9 % / 99,1 % / 99,6 %** |
+| Cada seña con su grupo, «otra persona, más fuerte» | 96,4 % / 93,6 % / 98,1 % | 99,6 % / 96,4 % / 100 % | **99,8 % / 95,5 % / 100 %** |
+| Las 54 que fallaron en el celular, «otra persona, más fuerte» | 95,9 % | 99,6 % | **99,8 %** |
+| Señas con la misma forma separadas por el movimiento (580): sin filtrar / su grupo | 96,6 % / 97,6 % | 98,3 % / 98,8 % | **98,6 % / 99,3 %** |
+| Números, estrés (220): escritos con «Números» (correctas) | 95,9 % (100 %) | 98,2 % (100 %) | **97,7 % (100 %)** |
+| 100 movimientos que no son seña: escritos como seña | 5 | 3 | **2** |
+| Tamaño | 1 339 kB | 1 338 kB | 1 338 kB |
 
-Entrenamiento: 70 980 secuencias; se detuvo solo en la época 51 (de 60) porque la validación ya no mejoraba. Informe completo: `informe_senas.txt`.
+Entrenamiento: 115 960 secuencias; se detuvo solo en la época 41 (de 60) porque la validación ya no
+mejoraba. Informe completo: `informe_senas.txt`.
 
-**Ojo con estos números.** La prueba de "otra persona" usa el mismo tipo de variaciones con que ahora se
-entrena, así que era de esperar que el modelo nuevo subiera ahí: muestra que el modelo anterior era débil con
-esas variaciones y que el nuevo ya no, pero **no dice cuántas de las 54 señas funcionan ahora con una persona
+**Ojo con estos números.** Las pruebas de "otra persona" usan el mismo tipo de variaciones con que ahora se
+entrena, así que era de esperar que el modelo nuevo subiera ahí: muestran que el modelo anterior era débil con
+esas variaciones y que el nuevo ya no, pero **no dicen cuántas de las 54 señas funcionan ahora con una persona
 real**. Eso solo se sabe probando en el celular. Si alguna sigue fallando, lo que más ayuda es tener
 ejemplos reales de esas señas hechas por otras personas. El modo recolección de la app (abajo) todavía guarda
 una sola imagen de la mano, así que para eso habría que cambiarlo para que guarde la seña completa.

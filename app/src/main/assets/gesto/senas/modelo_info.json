@@ -11,25 +11,25 @@
   "senas": 170,
   "fuente": "videos de las señas de la app (res/raw)",
   "precision_original": 1.0,
-  "precision_validacion": 0.9992,
-  "precision_estres": 0.9988,
+  "precision_validacion": 0.999,
+  "precision_estres": 0.9994,
   "precision_estres_top3": 1.0,
-  "precision_estres_cinematico": 0.9978,
+  "precision_estres_cinematico": 0.9982,
   "decision_app": {
     "total": 1700,
     "escritas": 1690,
-    "aciertos": 1689,
+    "aciertos": 1690,
     "sin_sena": 0,
     "duda": 10,
     "negativos": {
-      "sena": 3,
-      "sin_sena": 95,
-      "duda": 2
+      "sena": 2,
+      "sin_sena": 93,
+      "duda": 5
     }
   },
   "prueba_movimiento": {
-    "6 (video original)": "19/20",
-    "1 (video original)": "19/20",
+    "6 (video original)": "20/20",
+    "1 (video original)": "20/20",
     "6 sin movimiento → 1": "20/20",
     "1 con el movimiento del 6 → 6": "20/20",
     "7 (video original)": "20/20",
@@ -38,7 +38,7 @@
     "2 con el movimiento del 7 → 7": "19/20",
     "8 (video original)": "20/20",
     "3 (video original)": "18/20",
-    "8 sin movimiento → 3": "20/20",
+    "8 sin movimiento → 3": "19/20",
     "3 con el movimiento del 8 → 8": "20/20",
     "9 (video original)": "20/20",
     "4 (video original)": "20/20",
@@ -51,7 +51,7 @@
     "Ñ (video original)": "17/20",
     "N (video original)": "20/20",
     "Ñ sin movimiento → N": "20/20",
-    "N con el movimiento de Ñ → Ñ": "19/20",
+    "N con el movimiento de Ñ → Ñ": "20/20",
     "Amarillo (video original)": "20/20",
     "5 (video original)": "20/20",
     "Amarillo sin movimiento → 5": "20/20",
@@ -60,14 +60,14 @@
   },
   "prueba_por_grupo": {
     "estrés": {
-      "palabras": 0.9977,
-      "numeros": 0.9818,
+      "palabras": 0.9985,
+      "numeros": 1.0,
       "letras": 1.0,
       "fallaron_en_el_celular": 1.0
     },
     "otra persona": {
-      "palabras": 0.9977,
-      "numeros": 0.9727,
+      "palabras": 0.9992,
+      "numeros": 0.9909,
       "letras": 0.9963,
       "fallaron_en_el_celular": 1.0
     }
@@ -77,5 +77,6 @@
   ],
   "otra_persona": 0.5,
   "refuerzo_palabras": 2,
+  "refuerzo_todas": 2,
   "fecha": "2026-12-01"
 }
