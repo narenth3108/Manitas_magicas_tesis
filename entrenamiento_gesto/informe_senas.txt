@@ -4,6 +4,7 @@ Fecha: 2026-12-01   |   TensorFlow 2.16.2
 
 Señas: 170   |   Entrada: 32 cuadros × 138 números
 Entrenamiento: 115960 secuencias (260 variaciones por seña; 520 para todas las señas; 260 más para las 61 del refuerzo de palabras; «otra persona» con probabilidad 0.5)
+Siguió entrenando desde los pesos de una primera ronda (desde cero, 60 épocas), con tasa de aprendizaje 0.0003 y semilla 12; se detuvo en la época 11 y se quedó con la de mejor validación (época 3)
 Señas quitadas: Silla (se hace igual que «Sentarse» y el modelo las confundía)
 Tamaño del .tflite: 1338.2 kB
 
@@ -11,20 +12,20 @@ Seña original (sin variaciones):  100.0 %   top 3: 100.0 %
 Validación (otras variaciones):    99.9 %   top 3: 100.0 %
 Prueba de estrés (variaciones más fuertes que las del entrenamiento):
                                    99.9 %   top 3: 100.0 %
-Estrés + aumento cinemático:       99.8 %   top 3: 100.0 %
+Estrés + aumento cinemático:       99.9 %   top 3: 100.0 %
 Diferencia Keras ↔ TFLite: 1.19e-07   |   operaciones: ADD, CONCATENATION, CONV_2D, EXPAND_DIMS, FILL, FULLY_CONNECTED, LOGISTIC, MAX_POOL_2D, MUL, PACK, RESHAPE, SHAPE, SOFTMAX, SPLIT, SPLIT_V, STRIDED_SLICE, SUB, TANH, TRANSPOSE, UNPACK
 
 Decisión de la app (5 recortes, todos de acuerdo, confianza ≥ 0.85), 1700 señas de la prueba de estrés:
-  se escribieron 1690 (99.4 %), de ellas correctas 1690 (100.0 %); «no estoy seguro»: 10; «sin seña»: 0
-  Movimientos que no son seña (100): {'sena': 2, 'sin_sena': 93, 'duda': 5}
+  se escribieron 1691 (99.5 %), de ellas correctas 1691 (100.0 %); «no estoy seguro»: 9; «sin seña»: 0
+  Movimientos que no son seña (100): {'sena': 2, 'sin_sena': 91, 'duda': 7}
 
 Señas que solo cambian por el movimiento (decisión sin filtrar por grupo, 20 variaciones de estrés por caso):
   6 (video original)                   20/20 bien escritas
   1 (video original)                   20/20 bien escritas
-  6 sin movimiento → 1                 20/20 bien escritas
+  6 sin movimiento → 1                 19/20 bien escritas
   1 con el movimiento del 6 → 6        20/20 bien escritas
   7 (video original)                   20/20 bien escritas
-  2 (video original)                   19/20 bien escritas
+  2 (video original)                   18/20 bien escritas
   7 sin movimiento → 2                 20/20 bien escritas
   2 con el movimiento del 7 → 7        19/20 bien escritas
   8 (video original)                   20/20 bien escritas
@@ -37,9 +38,9 @@ Señas que solo cambian por el movimiento (decisión sin filtrar por grupo, 20 v
   4 con el movimiento del 9 → 9        20/20 bien escritas
   10 (video original)                  20/20 bien escritas
   A (video original)                   20/20 bien escritas
-  10 sin movimiento → A                20/20 bien escritas
+  10 sin movimiento → A                19/20 bien escritas
   A con el movimiento de 10 → 10       20/20 bien escritas
-  Ñ (video original)                   17/20 bien escritas
+  Ñ (video original)                   20/20 bien escritas
   N (video original)                   20/20 bien escritas
   Ñ sin movimiento → N                 20/20 bien escritas
   N con el movimiento de Ñ → Ñ         20/20 bien escritas
@@ -52,14 +53,14 @@ Señas que solo cambian por el movimiento (decisión sin filtrar por grupo, 20 v
 
 Como la usa la app (cada seña con su grupo: Palabras · Números · Letras), 10 variaciones por seña:
   Prueba «estrés»:
-    Palabras                           bien escritas  99.8 %   otra seña  0.0 %   «no estoy seguro»  0.2 %   «no reconocí»  0.0 %   (1320 señas)
+    Palabras                           bien escritas  99.9 %   otra seña  0.0 %   «no estoy seguro»  0.1 %   «no reconocí»  0.0 %   (1320 señas)
     Números                            bien escritas 100.0 %   otra seña  0.0 %   «no estoy seguro»  0.0 %   «no reconocí»  0.0 %   (110 señas)
     Letras                             bien escritas 100.0 %   otra seña  0.0 %   «no estoy seguro»  0.0 %   «no reconocí»  0.0 %   (270 señas)
     Las que fallaron en el celular     bien escritas 100.0 %   otra seña  0.0 %   «no estoy seguro»  0.0 %   «no reconocí»  0.0 %   (540 señas)
   Prueba «otra persona»:
-    Palabras                           bien escritas  99.9 %   otra seña  0.0 %   «no estoy seguro»  0.1 %   «no reconocí»  0.0 %   (1320 señas)
+    Palabras                           bien escritas  99.8 %   otra seña  0.1 %   «no estoy seguro»  0.2 %   «no reconocí»  0.0 %   (1320 señas)
     Números                            bien escritas  99.1 %   otra seña  0.9 %   «no estoy seguro»  0.0 %   «no reconocí»  0.0 %   (110 señas)
-    Letras                             bien escritas  99.6 %   otra seña  0.0 %   «no estoy seguro»  0.4 %   «no reconocí»  0.0 %   (270 señas)
+    Letras                             bien escritas  99.3 %   otra seña  0.0 %   «no estoy seguro»  0.7 %   «no reconocí»  0.0 %   (270 señas)
     Las que fallaron en el celular     bien escritas 100.0 %   otra seña  0.0 %   «no estoy seguro»  0.0 %   «no reconocí»  0.0 %   (540 señas)
 
 Señas que fallaron en el celular, prueba «otra persona» (bien escritas de 10):
@@ -122,8 +123,11 @@ Estos números se miden con variaciones de los videos de la app: dicen que el mo
 no cuánto acierta con otras personas. Eso se mide en el celular.
 
 Señas con menos aciertos en la prueba de estrés:
-  W                           93.3 %
+  3                           93.3 %
   2                           96.7 %
+  10                          96.7 %
+  V                           96.7 %
+  W                           96.7 %
   Mamá                       100.0 %
   Papá                       100.0 %
   Abuela                     100.0 %
@@ -134,10 +138,10 @@ Señas con menos aciertos en la prueba de estrés:
   Tía                        100.0 %
   Primo                      100.0 %
   Prima                      100.0 %
-  Feliz                      100.0 %
-  Triste                     100.0 %
-  Enojado                    100.0 %
 
 Confusiones más frecuentes en la prueba de estrés (real → dijo el modelo, veces):
-  W                          → 3                          2
+  3                          → W                          2
   2                          → V                          1
+  10                         → A                          1
+  V                          → 2                          1
+  W                          → 3                          1

@@ -71,7 +71,7 @@ todas), y las dos peores, Mesa y Buenos días, estaban entre ellas.
 `evaluar_movimiento.py` y `evaluar_numeros.py`). La columna del medio es un primer reentrenamiento que solo
 reforzaba las 54 señas (`--refuerzo-todas 1 --negativos 4`):
 
-| Prueba | 30 de noviembre | 1 dic., solo las 54 | **1 dic., todas (app)** |
+| Prueba | 30 de noviembre | 1 dic., solo las 54 | **1 dic., todas** |
 |---|:-:|:-:|:-:|
 | Estrés, una predicción (5 100) | 99,8 % | 99,9 % | **99,9 %** |
 | Estrés + aumento cinemático (5 100) | 99,7 % | 99,8 % | **99,8 %** |
@@ -86,7 +86,7 @@ reforzaba las 54 señas (`--refuerzo-todas 1 --negativos 4`):
 | Tamaño | 1 339 kB | 1 338 kB | 1 338 kB |
 
 Entrenamiento: 115 960 secuencias; se detuvo solo en la época 41 (de 60) porque la validación ya no
-mejoraba. Informe completo: `informe_senas.txt`.
+mejoraba. (`informe_senas.txt` es ahora el informe del modelo de la app, el de la segunda ronda de abajo.)
 
 **Ojo con estos números.** Las pruebas de "otra persona" usan el mismo tipo de variaciones con que ahora se
 entrena, así que era de esperar que el modelo nuevo subiera ahí: muestran que el modelo anterior era débil con
@@ -95,7 +95,60 @@ real**. Eso solo se sabe probando en el celular. Si alguna sigue fallando, lo qu
 ejemplos reales de esas señas hechas por otras personas. El modo recolección de la app (abajo) todavía guarda
 una sola imagen de la mano, así que para eso habría que cambiarlo para que guarde la seña completa.
 
-Las secciones de abajo describen cómo se llegó al modelo del 30 de noviembre, que es la base de este.
+Ese modelo («1 dic., todas») se siguió entrenando en dos rondas más; el de la app es el de la segunda ronda
+(sección siguiente). Las secciones de abajo describen cómo se llegó al modelo del 30 de noviembre, que es la
+base de todos estos.
+
+## Seguir entrenando: dos rondas más (el modelo de la app)
+
+Después se siguió entrenando la red para que reconozca mejor todas las señas, en dos rondas:
+
+1. **Primera ronda** (desde cero, 60 épocas), con tres cambios en `entrenar_senas.py`:
+   - los ejemplos de «Sin seña» también se hacen «como otra persona» (`sin_sena(..., persona=...)`), para que
+     la red no aprenda que esas variaciones quieren decir "es una seña";
+   - el refuerzo de los números y sus contrafactuales (1/6, 2/7, 3/8…) se hace casi siempre «como otra
+     persona» (probabilidad 0,8), porque los números eran lo que más bajaba en la prueba «otra persona, más
+     fuerte»;
+   - al terminar se guardan los pesos de la red (`--pesos`, por defecto `muestras/pesos_senas.weights.h5`).
+2. **Segunda ronda** (`--continuar`): la red no empieza de cero. Carga los pesos de la primera ronda y sigue
+   aprendiendo con variaciones nuevas (`--semilla 12`) y una tasa de aprendizaje menor (`--tasa 0.0003`). Se
+   detuvo sola en la época 11 y se quedó con la de mejor validación (la 3). **Este es el modelo de la app**, y
+   sus pesos son los que quedan en `muestras/pesos_senas.weights.h5`.
+
+**Resultados** (las mismas pruebas de la tabla anterior, más una prueba de 600 movimientos que no son seña,
+`evaluar_no_senas.py`: 300 normales y 300 «como otra persona», con cada grupo del selector):
+
+| Prueba | 1 dic., todas | **Segunda ronda (app)** |
+|---|:-:|:-:|
+| Estrés, una predicción (5 100) | 99,9 % | **99,9 %** |
+| Estrés + aumento cinemático (5 100) | 99,8 % | **99,9 %** |
+| Decisión de la app sin filtrar por grupo (1 700): se escriben / correctas | 99,4 % / 100 % | **99,5 % / 100 %** |
+| Cada seña con su grupo, estrés: Palabras / Números / Letras | 99,8 % / 100 % / 100 % | **99,9 % / 100 % / 100 %** |
+| Cada seña con su grupo, «otra persona» | 99,9 % / 99,1 % / 99,6 % | **99,8 % / 99,1 % / 99,3 %** |
+| Cada seña con su grupo, «otra persona, más fuerte» | 99,8 % / 95,5 % / 100 % | **100 % / 96,4 % / 100 %** |
+| Las 54 que fallaron en el celular, «otra persona, más fuerte» | 99,8 % | **100 %** |
+| Señas con la misma forma separadas por el movimiento (580): sin filtrar / su grupo | 98,6 % / 99,3 % | **98,6 % / 99,7 %** |
+| Números, estrés (220): escritos con «Números» (correctas) | 97,7 % (100 %) | **97,7 % (100 %)** |
+| 100 movimientos que no son seña: escritos como seña | 2 | **2** |
+| 600 movimientos que no son seña, escritos como seña: sin filtrar / Palabras / Números / Letras | 25 / 23 / 2 / 5 | **19 / 16 / 2 / 1** |
+| Tamaño | 1 338 kB | 1 338 kB |
+
+Lo que más cambió es que **escribe menos palabras cuando la persona no está haciendo una seña** (con
+Palabras, 16 de 600 en vez de 23). En lo demás las dos quedan prácticamente iguales: las pruebas con
+variaciones de los videos ya están cerca del 100 %, así que más rondas con las mismas variaciones casi no
+cambian nada. Lo que de verdad dice si mejoró es volver a probar en el celular, y lo que más ayudaría ahora
+son ejemplos reales de las señas hechas por otras personas.
+
+Para hacer otra ronda desde el modelo de la app, conviene dejar el resultado en otra carpeta y compararlo
+antes de reemplazar el de la app:
+
+```
+python entrenar_senas.py --continuar muestras/pesos_senas.weights.h5 --semilla 13 --salida ronda3 --pesos ronda3/pesos.weights.h5 --informe ronda3/informe.txt
+python evaluar_grupos.py ../app/src/main/assets/gesto/senas ronda3
+```
+
+(Cada ronda con otra `--semilla`, para que vea variaciones nuevas. Sin `--salida`, el modelo nuevo reemplaza
+directamente al de la app.)
 
 ## Entrenar el modelo desde los videos de la app
 
@@ -287,7 +340,7 @@ la cara, distingue mejor las señas parecidas y reconoce también las letras con
 | Archivo | Para qué sirve |
 |---|---|
 | `extraer_senas.py` | Saca las dos manos y la cara, cuadro por cuadro, de los videos de la app |
-| `entrenar_senas.py` | Entrena y exporta el modelo de Seña a texto (`assets/gesto/senas/`) |
+| `entrenar_senas.py` | Entrena y exporta el modelo de Seña a texto (`assets/gesto/senas/`); con `--continuar` sigue entrenando desde unos pesos guardados |
 | `aumento_cinematico.py` | Aumento cinemático: tiempo deformado, desplazamiento, rotación 3D y ruido |
 | `evaluar_modelo.py` | Compara modelos `.tflite` con las mismas pruebas (aunque tengan listas de señas distintas) |
 | `evaluar_grupos.py` | Compara modelos como los usa la app: cada seña con su grupo (Palabras · Números · Letras), con la prueba de estrés y la de «otra persona» |
@@ -295,10 +348,11 @@ la cara, distingue mejor las señas parecidas y reconoce también las letras con
 | `evaluar_numeros.py` | Mide los números con la decisión de la app, con «Todo» y con «Números» |
 | `pares_movimiento.py` | Arma los videos contrafactuales de 1/6, 2/7, 3/8, 4/9, A/10, N/Ñ y 5/Amarillo (la mano quieta o con el movimiento de la pareja) y recorta la A quieta del final de Prima y Hermana |
 | `evaluar_movimiento.py` | Comprueba que las señas con la misma forma de mano se separen por el movimiento |
+| `evaluar_no_senas.py` | Cuenta cuántas veces el modelo escribe una seña con 600 movimientos que no son seña (sin filtrar y con cada grupo) |
 | `caracteristicas_secuencia.py` | Convierte cada cuadro en 138 números y la seña en 32 cuadros (gemelo de la app) |
 | `caracteristicas.py` | Convierte los 21 puntos de una mano en 63 números (gemelo de la app) |
 | `informe_senas.txt` | Precisión y señas que más se confunden en el modelo de la app |
-| `muestras/` | `senas_crudo.npz` (manos y cara de los 171 videos; «Silla» no se entrena) y los datos de los modelos anteriores |
+| `muestras/` | `senas_crudo.npz` (manos y cara de los 171 videos; «Silla» no se entrena), `pesos_senas.weights.h5` (los pesos de la red del modelo de la app, para seguir entrenándola con `--continuar`) y los datos de los modelos anteriores |
 | `extraer_de_videos.py`, `entrenar_desde_videos.py`, `entrenar_clasificador.py`, `mano_sintetica.py` | Modelos anteriores de letras, números y prueba técnica (historia) |
 | `entrenar_senas_cnn_anterior.py` | Modelo único convolucional anterior (historia) |
 | `extraer_palabras.py`, `entrenar_palabras.py` | Modelo anterior de palabras (historia) |

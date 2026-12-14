@@ -11,29 +11,29 @@
   "senas": 170,
   "fuente": "videos de las señas de la app (res/raw)",
   "precision_original": 1.0,
-  "precision_validacion": 0.999,
-  "precision_estres": 0.9994,
+  "precision_validacion": 0.9992,
+  "precision_estres": 0.9988,
   "precision_estres_top3": 1.0,
-  "precision_estres_cinematico": 0.9982,
+  "precision_estres_cinematico": 0.999,
   "decision_app": {
     "total": 1700,
-    "escritas": 1690,
-    "aciertos": 1690,
+    "escritas": 1691,
+    "aciertos": 1691,
     "sin_sena": 0,
-    "duda": 10,
+    "duda": 9,
     "negativos": {
       "sena": 2,
-      "sin_sena": 93,
-      "duda": 5
+      "sin_sena": 91,
+      "duda": 7
     }
   },
   "prueba_movimiento": {
     "6 (video original)": "20/20",
     "1 (video original)": "20/20",
-    "6 sin movimiento → 1": "20/20",
+    "6 sin movimiento → 1": "19/20",
     "1 con el movimiento del 6 → 6": "20/20",
     "7 (video original)": "20/20",
-    "2 (video original)": "19/20",
+    "2 (video original)": "18/20",
     "7 sin movimiento → 2": "20/20",
     "2 con el movimiento del 7 → 7": "19/20",
     "8 (video original)": "20/20",
@@ -46,9 +46,9 @@
     "4 con el movimiento del 9 → 9": "20/20",
     "10 (video original)": "20/20",
     "A (video original)": "20/20",
-    "10 sin movimiento → A": "20/20",
+    "10 sin movimiento → A": "19/20",
     "A con el movimiento de 10 → 10": "20/20",
-    "Ñ (video original)": "17/20",
+    "Ñ (video original)": "20/20",
     "N (video original)": "20/20",
     "Ñ sin movimiento → N": "20/20",
     "N con el movimiento de Ñ → Ñ": "20/20",
@@ -60,15 +60,15 @@
   },
   "prueba_por_grupo": {
     "estrés": {
-      "palabras": 0.9985,
+      "palabras": 0.9992,
       "numeros": 1.0,
       "letras": 1.0,
       "fallaron_en_el_celular": 1.0
     },
     "otra persona": {
-      "palabras": 0.9992,
+      "palabras": 0.9977,
       "numeros": 0.9909,
-      "letras": 0.9963,
+      "letras": 0.9926,
       "fallaron_en_el_celular": 1.0
     }
   },

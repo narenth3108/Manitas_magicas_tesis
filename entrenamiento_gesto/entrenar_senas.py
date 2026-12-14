@@ -39,14 +39,21 @@ Cómo se entrena:
      "desenrollada" (unroll=True). Se comprueba que el .tflite da lo mismo que el modelo original.
   6. Se mide también la decisión que toma la app (ver DecisionSena.kt): 5 recortes de la seña, las 5
      predicciones deben coincidir y la confianza promedio debe pasar el umbral (0,85).
+  7. Seguir entrenando (--continuar): al terminar se guardan los pesos de la red en
+     muestras/pesos_senas.weights.h5. Con --continuar la red NO empieza de cero: carga esos pesos y sigue
+     aprendiendo con variaciones nuevas (otra --semilla) y una tasa de aprendizaje menor (--tasa). El modelo
+     de la app salió así, en dos rondas (diciembre de 2026): la primera desde cero (60 épocas) y la segunda
+     desde los pesos de la primera con --semilla 12.
 
 Archivos que deja en la carpeta de la app:
     sena_clasificador.tflite   el modelo (entrada [1, 32, 138], salida una probabilidad por clase)
     etiquetas.txt              una clase por línea, en el mismo orden que las salidas (la última: Sin seña)
     modelo_info.json           datos del modelo (tipo, arquitectura, umbral, precisión, fecha)
-Y aquí: informe_senas.txt (precisión y señas que más se confunden).
+Y aquí: informe_senas.txt (precisión y señas que más se confunden) y muestras/pesos_senas.weights.h5 (los
+pesos de la red, para seguir entrenándola).
 
-    python entrenar_senas.py                       # Conv1D + Bi-GRU, 260 variaciones por seña (el de la app)
+    python entrenar_senas.py                       # Conv1D + Bi-GRU, 260 variaciones por seña (primera ronda)
+    python entrenar_senas.py --continuar muestras/pesos_senas.weights.h5 --semilla 13   # otra ronda más desde el modelo de la app (12 ya se usó)
     python entrenar_senas.py --refuerzo-todas 1 --negativos 4   # como el primer reentrenamiento del 1 de diciembre (solo las que fallaron)
     python entrenar_senas.py --persona 0 --refuerzo-todas 1 --refuerzo-palabras 1 --negativos 4 --quitar ""   # como el de noviembre
     python entrenar_senas.py --por-sena 50         # la misma red con 50 variaciones por seña
@@ -57,6 +64,7 @@ Y aquí: informe_senas.txt (precisión y señas que más se confunden).
     python evaluar_modelo.py carpeta1 carpeta2 …   # compara modelos con las mismas pruebas
     python evaluar_movimiento.py carpeta1 …         # ¿separa por el movimiento las señas con la misma forma?
     python evaluar_grupos.py carpeta1 carpeta2 …    # compara modelos como los usa la app (Palabras · Números · Letras)
+    python evaluar_no_senas.py carpeta1 carpeta2 …  # ¿cuántas veces escribe una seña cuando no hay seña? (600 movimientos)
 
 Con 50 variaciones por seña la red ya mejora a la anterior; con 260 fue mejor en todas las pruebas
 (ver README.md) y el .tflite pesa lo mismo, por eso es la que lleva la app.
@@ -365,12 +373,14 @@ def conjunto_completo(senas, ancho, alto, por_sena, semilla, fuerza, persona=0.0
 
 # ─────────────────────────── Clase «Sin seña» ───────────────────────────
 
-def sin_sena(senas, ancho, alto, cantidad, semilla, fuerza=1.0, completa=False):
+def sin_sena(senas, ancho, alto, cantidad, semilla, fuerza=1.0, completa=False, persona=0.0):
     """
     Ejemplos de movimientos que NO son una seña, armados con pedazos de los videos:
       - mezcla: tres pedazos de tres señas distintas pegados (cambios bruscos que ninguna seña tiene);
       - revoltijo: cuadros sueltos de muchas señas en desorden (formas que saltan sin sentido).
     No se usan manos quietas: una mano quieta puede ser una letra (A, B, C…).
+    persona: igual que en `variar`. Desde el 1 de diciembre los pedazos también se hacen "como otra persona",
+    para que el modelo no aprenda que esas variaciones quieren decir "es una seña".
     """
     rng = np.random.default_rng(semilla)
     salida = []
@@ -378,7 +388,7 @@ def sin_sena(senas, ancho, alto, cantidad, semilla, fuerza=1.0, completa=False):
         if i % 2 == 0:
             partes = []
             for j in rng.choice(len(senas), 3, replace=False):
-                f = variar(senas[j], ancho, alto, rng, fuerza, completa=True)
+                f = variar(senas[j], ancho, alto, rng, fuerza, completa=True, persona=persona)
                 largo = max(4, int(len(f) * rng.uniform(0.25, 0.4)))
                 inicio = int(rng.integers(0, max(1, len(f) - largo)))
                 partes.append(f[inicio:inicio + largo])
@@ -386,7 +396,7 @@ def sin_sena(senas, ancho, alto, cantidad, semilla, fuerza=1.0, completa=False):
         else:
             cuadros = []
             for j in rng.choice(len(senas), 8, replace=False):
-                g = variar(senas[j], ancho, alto, rng, fuerza, completa=True)
+                g = variar(senas[j], ancho, alto, rng, fuerza, completa=True, persona=persona)
                 cuadros.append(g[rng.integers(0, len(g), size=int(rng.integers(3, 8)))])
             f = np.concatenate(cuadros)
             f = f[rng.permutation(len(f))]
@@ -535,7 +545,14 @@ def main():
                          "cantidad de veces más (1 = sin refuerzo)")
     ap.add_argument("--epocas", type=int, default=60)
     ap.add_argument("--informe", default=os.path.join(AQUI, "informe_senas.txt"))
-    ap.add_argument("--semilla", type=int, default=11, help="semilla del entrenamiento (11 = el modelo de la app)")
+    ap.add_argument("--semilla", type=int, default=11, help="semilla del entrenamiento (11 = primera ronda del modelo de la app; la segunda ronda "
+                         "siguió desde esos pesos con --continuar y --semilla 12)")
+    ap.add_argument("--pesos", default=os.path.join(AQUI, "muestras", "pesos_senas.weights.h5"),
+                    help="dónde se guardan los pesos de la red al terminar (para poder seguir entrenándola)")
+    ap.add_argument("--continuar", default="",
+                    help="pesos (.weights.h5) de un entrenamiento anterior: la red sigue aprendiendo desde ahí, con "
+                         "ejemplos nuevos (use otra --semilla) y una tasa de aprendizaje menor (--tasa)")
+    ap.add_argument("--tasa", type=float, default=3e-4, help="tasa de aprendizaje inicial al usar --continuar")
     ap.add_argument("--semilla-pruebas", type=int, default=7,
                     help="semilla de las pruebas de estrés, de la decisión y de las no-señas (fija, para comparar modelos)")
     args = ap.parse_args()
@@ -590,8 +607,10 @@ def main():
         # no estaban en el refuerzo de los números: reciben el mismo número de variaciones de más.
         pares = {} if args.sin_pares_movimiento else fuentes_contrafactuales(senas, ancho, alto)
         normales = [k for k in refuerzo if k not in pares]
+        # Desde el 1 de diciembre (tercer entrenamiento) también "como otra persona": los números eran lo que
+        # más bajaba en esa prueba.
         X_r, y_r = conjunto([senas[k] for k in normales], ancho, alto, extra, args.semilla + 20, fuerza=1.3,
-                            cinematico=cinematico, recorte=rec)
+                            cinematico=cinematico, recorte=rec, persona=max(args.persona, 0.8))
         partes_X.append(X_r)
         partes_y.append(np.array(normales)[y_r])
         for j, (k, fuentes) in enumerate(sorted(pares.items())):
@@ -601,7 +620,7 @@ def main():
                                                for i, f in enumerate(fuentes)]
             for i, (fuente, n) in enumerate(partes):
                 X_p, _ = conjunto([fuente], ancho, alto, n, args.semilla + 200 + 10 * j + i, fuerza=1.3,
-                                  cinematico=cinematico, recorte=rec)
+                                  cinematico=cinematico, recorte=rec, persona=max(args.persona, 0.8))
                 partes_X.append(X_p)
                 partes_y.append(np.full(len(X_p), k))
         print(f"Refuerzo: {len(refuerzo)} señas ({', '.join(nombres[k] for k in refuerzo)}) con {extra} variaciones más cada una"
@@ -638,7 +657,7 @@ def main():
     y_li = np.arange(n_senas)
     if con_reposo:
         n_neg = args.negativos * args.por_sena
-        partes_X.append(sin_sena(senas, ancho, alto, n_neg, args.semilla + 10))
+        partes_X.append(sin_sena(senas, ancho, alto, n_neg, args.semilla + 10, persona=args.persona))
         partes_y.append(np.full(n_neg, sin_idx))
         X_va = np.concatenate([X_va, sin_sena(senas, ancho, alto, 60, args.semilla + 11)])
         y_va = np.concatenate([y_va, np.full(60, sin_idx)])
@@ -657,11 +676,19 @@ def main():
     print(f"Entrenamiento: {len(X_tr)} secuencias  |  validación: {len(X_va)}", flush=True)
 
     modelo = (construir_gru if args.modelo == "gru" else construir_cnn)(n_clases)
+    if args.continuar:
+        # Seguir entrenando: la misma red, con los pesos que ya aprendió, ve variaciones NUEVAS (otra semilla).
+        modelo.load_weights(args.continuar)
+        tf.keras.backend.set_value(modelo.optimizer.learning_rate, args.tasa)
+        print(f"Sigue desde {args.continuar} (tasa de aprendizaje {args.tasa})", flush=True)
     parar = tf.keras.callbacks.EarlyStopping(monitor="val_loss", patience=8, restore_best_weights=True)
     bajar = tf.keras.callbacks.ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=3, min_lr=1e-5)
     modelo.fit(lotes(X_tr, y_tr, 64, args.semilla), validation_data=(X_va, y_va), epochs=args.epocas,
                callbacks=[parar, bajar], verbose=2)
 
+    if args.pesos:
+        os.makedirs(os.path.dirname(os.path.abspath(args.pesos)), exist_ok=True)
+        modelo.save_weights(args.pesos)
     contenido, ops = exportar_tflite(modelo)
     p_keras = modelo.predict(X_es[:200], verbose=0)
     p_tflite_muestra = probar_tflite(contenido, X_es[:200])
@@ -799,6 +826,8 @@ def main():
                 + (f"; {args.refuerzo_todas * args.por_sena} para todas las señas" if args.refuerzo_todas > 1 else "")
                 + (f"; {args.por_sena * (args.refuerzo_palabras - 1)} más para las {len(reforzadas)} del refuerzo de palabras" if reforzadas else "")
                 + f"; «otra persona» con probabilidad {args.persona})\n")
+        if args.continuar:
+            f.write(f"Siguió entrenando desde {args.continuar} (tasa de aprendizaje {args.tasa}, semilla {args.semilla})\n")
         if quitar:
             motivos = ", ".join(q + (" (" + QUITADAS[q] + ")" if q in QUITADAS else "") for q in sorted(quitar))
             f.write(f"Señas quitadas: {motivos}\n")
